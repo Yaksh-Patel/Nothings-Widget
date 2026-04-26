@@ -1,0 +1,115 @@
+package com.yaksh.nothingwidgets.data
+
+import android.content.Context
+import java.time.LocalDate
+
+data class StepSnapshot(
+    val totalSteps: Int,
+    val todaySteps: Int,
+    val updatedAt: Long
+)
+
+data class CompassSnapshot(
+    val degrees: Int,
+    val cardinal: String,
+    val updatedAt: Long
+)
+
+object WidgetPrefs {
+
+    private const val PREFS_NAME = "nothing_widgets"
+    private const val KEY_LAST_RING_VOLUME = "last_ring_volume"
+    private const val KEY_STEP_DAY = "step_day"
+    private const val KEY_STEP_BASELINE = "step_baseline"
+    private const val KEY_STEP_TOTAL = "step_total"
+    private const val KEY_STEP_TODAY = "step_today"
+    private const val KEY_STEP_UPDATED_AT = "step_updated_at"
+    private const val KEY_COMPASS_DEGREES = "compass_degrees"
+    private const val KEY_COMPASS_CARDINAL = "compass_cardinal"
+    private const val KEY_COMPASS_UPDATED_AT = "compass_updated_at"
+
+    fun readLastRingVolume(context: Context, fallback: Int): Int {
+        return prefs(context).getInt(KEY_LAST_RING_VOLUME, fallback)
+    }
+
+    fun writeLastRingVolume(context: Context, volume: Int) {
+        prefs(context).edit().putInt(KEY_LAST_RING_VOLUME, volume).apply()
+    }
+
+    fun rollStepsToToday(context: Context) {
+        val preferences = prefs(context)
+        val lastTotal = preferences.getInt(KEY_STEP_TOTAL, 0)
+        preferences.edit()
+            .putString(KEY_STEP_DAY, todayKey())
+            .putInt(KEY_STEP_BASELINE, lastTotal)
+            .putInt(KEY_STEP_TODAY, 0)
+            .apply()
+    }
+
+    fun recordStepSample(context: Context, totalSteps: Int): StepSnapshot {
+        val preferences = prefs(context)
+        val storedDay = preferences.getString(KEY_STEP_DAY, null)
+        val today = todayKey()
+        val previousBase = preferences.getInt(KEY_STEP_BASELINE, totalSteps)
+        val base = when {
+            storedDay == null -> totalSteps
+            storedDay != today -> totalSteps
+            totalSteps < previousBase -> totalSteps
+            else -> previousBase
+        }
+        val todaySteps = (totalSteps - base).coerceAtLeast(0)
+        val now = System.currentTimeMillis()
+
+        preferences.edit()
+            .putString(KEY_STEP_DAY, today)
+            .putInt(KEY_STEP_BASELINE, base)
+            .putInt(KEY_STEP_TOTAL, totalSteps)
+            .putInt(KEY_STEP_TODAY, todaySteps)
+            .putLong(KEY_STEP_UPDATED_AT, now)
+            .apply()
+
+        return StepSnapshot(totalSteps = totalSteps, todaySteps = todaySteps, updatedAt = now)
+    }
+
+    fun currentSteps(context: Context): StepSnapshot {
+        ensureStepWindow(context)
+        val preferences = prefs(context)
+        return StepSnapshot(
+            totalSteps = preferences.getInt(KEY_STEP_TOTAL, 0),
+            todaySteps = preferences.getInt(KEY_STEP_TODAY, 0),
+            updatedAt = preferences.getLong(KEY_STEP_UPDATED_AT, 0L)
+        )
+    }
+
+    fun recordCompass(context: Context, degrees: Int, cardinal: String): CompassSnapshot {
+        val now = System.currentTimeMillis()
+        prefs(context).edit()
+            .putInt(KEY_COMPASS_DEGREES, degrees)
+            .putString(KEY_COMPASS_CARDINAL, cardinal)
+            .putLong(KEY_COMPASS_UPDATED_AT, now)
+            .apply()
+
+        return CompassSnapshot(degrees = degrees, cardinal = cardinal, updatedAt = now)
+    }
+
+    fun currentCompass(context: Context): CompassSnapshot {
+        val preferences = prefs(context)
+        return CompassSnapshot(
+            degrees = preferences.getInt(KEY_COMPASS_DEGREES, 0),
+            cardinal = preferences.getString(KEY_COMPASS_CARDINAL, "N") ?: "N",
+            updatedAt = preferences.getLong(KEY_COMPASS_UPDATED_AT, 0L)
+        )
+    }
+
+    private fun ensureStepWindow(context: Context) {
+        val preferences = prefs(context)
+        if (preferences.getString(KEY_STEP_DAY, todayKey()) != todayKey()) {
+            rollStepsToToday(context)
+        }
+    }
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private fun todayKey(): String = LocalDate.now().toString()
+}

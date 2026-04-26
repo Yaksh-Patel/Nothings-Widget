@@ -1,0 +1,7 @@
+com.yaksh.nothingwidgets.app-pngs-0 /Users/yaksh/Documents/New project/app/build/generated/res/pngs/debug
+com.yaksh.nothingwidgets.app-resValues-1 /Users/yaksh/Documents/New project/app/build/generated/res/resValues/debug
+com.yaksh.nothingwidgets.app-packageDebugResources-2 /Users/yaksh/Documents/New project/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.yaksh.nothingwidgets.app-packageDebugResources-3 /Users/yaksh/Documents/New project/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.yaksh.nothingwidgets.app-merged_res-4 /Users/yaksh/Documents/New project/app/build/intermediates/merged_res/debug
+com.yaksh.nothingwidgets.app-debug-5 /Users/yaksh/Documents/New project/app/src/debug/res
+com.yaksh.nothingwidgets.app-main-6 /Users/yaksh/Documents/New project/app/src/main/res

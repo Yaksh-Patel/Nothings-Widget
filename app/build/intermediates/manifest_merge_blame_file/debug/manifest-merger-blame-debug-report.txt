@@ -1,0 +1,195 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.yaksh.nothingwidgets"
+4    android:versionCode="1"
+5    android:versionName="1.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="31"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-feature
+11-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:4:5-6:36
+12        android:name="android.hardware.sensor.stepcounter"
+12-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:5:9-59
+13        android:required="false" />
+13-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:6:9-33
+14    <uses-feature
+14-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:7:5-9:36
+15        android:name="android.hardware.sensor.accelerometer"
+15-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:8:9-61
+16        android:required="false" />
+16-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:9:9-33
+17    <uses-feature
+17-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:10:5-12:36
+18        android:name="android.hardware.sensor.magnetic_field"
+18-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:11:9-62
+19        android:required="false" />
+19-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:12:9-33
+20    <uses-feature
+20-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:13:5-15:36
+21        android:name="android.hardware.sensor.compass"
+21-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:14:9-55
+22        android:required="false" />
+22-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:15:9-33
+23
+24    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+24-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:17:5-79
+24-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:17:22-76
+25    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+25-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:18:5-77
+25-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:18:22-74
+26    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+26-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:19:5-89
+26-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:19:22-86
+27    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+27-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:20:5-80
+27-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:20:22-77
+28    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+28-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:21:5-81
+28-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:21:22-78
+29    <uses-permission android:name="android.permission.VIBRATE" />
+29-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:22:5-66
+29-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:22:22-63
+30
+31    <application
+31-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:24:5-100:19
+32        android:allowBackup="true"
+32-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:25:9-35
+33        android:debuggable="true"
+34        android:extractNativeLibs="false"
+35        android:icon="@drawable/ic_app_icon"
+35-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:26:9-45
+36        android:label="@string/app_name"
+36-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:27:9-41
+37        android:roundIcon="@drawable/ic_app_icon"
+37-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:28:9-50
+38        android:supportsRtl="true"
+38-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:29:9-35
+39        android:theme="@style/Theme.NothingWidgets" >
+39-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:30:9-52
+40        <activity
+40-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:31:9-39:20
+41            android:name="com.yaksh.nothingwidgets.MainActivity"
+41-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:32:13-41
+42            android:exported="true" >
+42-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:33:13-36
+43            <intent-filter>
+43-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:34:13-38:29
+44                <action android:name="android.intent.action.MAIN" />
+44-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:35:17-69
+44-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:35:25-66
+45
+46                <category android:name="android.intent.category.LAUNCHER" />
+46-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:37:17-77
+46-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:37:27-74
+47            </intent-filter>
+48        </activity>
+49
+50        <receiver
+50-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:41:9-51:20
+51            android:name="com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider"
+51-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:42:13-62
+52            android:exported="false" >
+52-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:43:13-37
+53            <intent-filter>
+53-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:44:13-46:29
+54                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+54-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:45:17-84
+54-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:45:25-81
+55            </intent-filter>
+56
+57            <meta-data
+57-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:48:13-50:69
+58                android:name="android.appwidget.provider"
+58-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:49:17-58
+59                android:resource="@xml/ringer_toggle_widget_info" />
+59-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:50:17-66
+60        </receiver>
+61        <receiver
+61-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:53:9-63:20
+62            android:name="com.yaksh.nothingwidgets.widget.StepsWidgetProvider"
+62-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:54:13-55
+63            android:exported="false" >
+63-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:55:13-37
+64            <intent-filter>
+64-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:44:13-46:29
+65                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+65-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:45:17-84
+65-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:45:25-81
+66            </intent-filter>
+67
+68            <meta-data
+68-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:48:13-50:69
+69                android:name="android.appwidget.provider"
+69-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:49:17-58
+70                android:resource="@xml/steps_widget_info" />
+70-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:50:17-66
+71        </receiver>
+72        <receiver
+72-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:65:9-75:20
+73            android:name="com.yaksh.nothingwidgets.widget.CompassWidgetProvider"
+73-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:66:13-57
+74            android:exported="false" >
+74-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:67:13-37
+75            <intent-filter>
+75-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:44:13-46:29
+76                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+76-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:45:17-84
+76-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:45:25-81
+77            </intent-filter>
+78
+79            <meta-data
+79-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:48:13-50:69
+80                android:name="android.appwidget.provider"
+80-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:49:17-58
+81                android:resource="@xml/compass_widget_info" />
+81-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:50:17-66
+82        </receiver>
+83        <receiver
+83-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:77:9-79:40
+84            android:name="com.yaksh.nothingwidgets.widget.WidgetActionReceiver"
+84-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:78:13-56
+85            android:exported="false" />
+85-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:79:13-37
+86        <receiver
+86-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:81:9-90:20
+87            android:name="com.yaksh.nothingwidgets.widget.SystemEventReceiver"
+87-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:82:13-55
+88            android:exported="false" >
+88-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:83:13-37
+89            <intent-filter>
+89-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:84:13-89:29
+90                <action android:name="android.intent.action.BOOT_COMPLETED" />
+90-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:85:17-79
+90-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:85:25-76
+91                <action android:name="android.intent.action.DATE_CHANGED" />
+91-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:86:17-77
+91-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:86:25-74
+92                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+92-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:87:17-84
+92-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:87:25-81
+93                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+93-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:88:17-81
+93-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:88:25-78
+94            </intent-filter>
+95        </receiver>
+96
+97        <service
+97-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:92:9-99:19
+98            android:name="com.yaksh.nothingwidgets.service.WidgetSensorService"
+98-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:93:13-56
+99            android:exported="false"
+99-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:94:13-37
+100            android:foregroundServiceType="specialUse" >
+100-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:95:13-55
+101            <property
+101-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:96:13-98:92
+102                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+102-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:97:17-76
+103                android:value="Live widget sensor updates for steps and compass widgets" />
+103-->/Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:98:17-89
+104        </service>
+105    </application>
+106
+107</manifest>

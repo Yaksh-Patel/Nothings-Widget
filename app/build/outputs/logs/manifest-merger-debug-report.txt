@@ -1,0 +1,177 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:2:1-102:12
+INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:2:1-102:12
+INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:2:1-102:12
+INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:2:1-102:12
+	package
+		INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:2:11-69
+uses-feature#android.hardware.sensor.stepcounter
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:4:5-6:36
+	android:required
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:6:9-33
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:5:9-59
+uses-feature#android.hardware.sensor.accelerometer
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:7:5-9:36
+	android:required
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:9:9-33
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:8:9-61
+uses-feature#android.hardware.sensor.magnetic_field
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:10:5-12:36
+	android:required
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:12:9-33
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:11:9-62
+uses-feature#android.hardware.sensor.compass
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:13:5-15:36
+	android:required
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:15:9-33
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:14:9-55
+uses-permission#android.permission.ACTIVITY_RECOGNITION
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:17:5-79
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:17:22-76
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:18:5-77
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:18:22-74
+uses-permission#android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:19:5-89
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:19:22-86
+uses-permission#android.permission.MODIFY_AUDIO_SETTINGS
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:20:5-80
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:20:22-77
+uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:21:5-81
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:21:22-78
+uses-permission#android.permission.VIBRATE
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:22:5-66
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:22:22-63
+application
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:24:5-100:19
+INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:24:5-100:19
+	android:extractNativeLibs
+		INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml
+	android:supportsRtl
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:29:9-35
+	android:label
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:27:9-41
+	android:roundIcon
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:28:9-50
+	android:icon
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:26:9-45
+	android:allowBackup
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:25:9-35
+	android:theme
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:30:9-52
+activity#com.yaksh.nothingwidgets.MainActivity
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:31:9-39:20
+	android:exported
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:33:13-36
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:32:13-41
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:34:13-38:29
+action#android.intent.action.MAIN
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:35:17-69
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:35:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:37:17-77
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:37:27-74
+receiver#com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:41:9-51:20
+	android:exported
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:43:13-37
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:42:13-62
+intent-filter#action:name:android.appwidget.action.APPWIDGET_UPDATE
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:44:13-46:29
+action#android.appwidget.action.APPWIDGET_UPDATE
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:45:17-84
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:45:25-81
+meta-data#android.appwidget.provider
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:48:13-50:69
+	android:resource
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:50:17-66
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:49:17-58
+receiver#com.yaksh.nothingwidgets.widget.StepsWidgetProvider
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:53:9-63:20
+	android:exported
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:55:13-37
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:54:13-55
+receiver#com.yaksh.nothingwidgets.widget.CompassWidgetProvider
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:65:9-75:20
+	android:exported
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:67:13-37
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:66:13-57
+receiver#com.yaksh.nothingwidgets.widget.WidgetActionReceiver
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:77:9-79:40
+	android:exported
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:79:13-37
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:78:13-56
+receiver#com.yaksh.nothingwidgets.widget.SystemEventReceiver
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:81:9-90:20
+	android:exported
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:83:13-37
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:82:13-55
+intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.DATE_CHANGED+action:name:android.intent.action.MY_PACKAGE_REPLACED+action:name:android.intent.action.TIMEZONE_CHANGED
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:84:13-89:29
+action#android.intent.action.BOOT_COMPLETED
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:85:17-79
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:85:25-76
+action#android.intent.action.DATE_CHANGED
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:86:17-77
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:86:25-74
+action#android.intent.action.MY_PACKAGE_REPLACED
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:87:17-84
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:87:25-81
+action#android.intent.action.TIMEZONE_CHANGED
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:88:17-81
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:88:25-78
+service#com.yaksh.nothingwidgets.service.WidgetSensorService
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:92:9-99:19
+	android:exported
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:94:13-37
+	android:foregroundServiceType
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:95:13-55
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:93:13-56
+property
+ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:96:13-98:92
+	android:value
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:98:17-89
+	android:name
+		ADDED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml:97:17-76
+uses-sdk
+INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml
+INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /Users/yaksh/Documents/New project/app/src/main/AndroidManifest.xml
