@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Nothing Widgets</string>
-    <string name="hero_badge">Pixel 9 tuned</string>
-    <string name="hero_title">Three live widgets, one quiet app.</string>
-    <string name="hero_body">A tight Android 12+ widget pack for ringer control, steps, and compass. Widgets stay monochrome, compact, and responsive, with haptic taps and a single throttled live sensor service.</string>
+    <string name="hero_badge">Responsive widget set</string>
+    <string name="hero_title">Cleaner widgets, sharper sizing.</string>
+    <string name="hero_body">A home-screen widget pack tuned for Android 12+ with live ringer, steps, and compass surfaces. Each widget now scales with its slot, stays minimal, and leaves room for more widgets later.</string>
+
+    <string name="goal_title">Step goal</string>
+    <string name="goal_body">Drag once and the steps widget immediately starts using the new goal for its dot-matrix progress ring.</string>
+    <string name="goal_summary">%1$s steps for today</string>
+    <string name="goal_range_low">3,000</string>
+    <string name="goal_range_high">20,000</string>
+
     <string name="status_title">Live status</string>
     <string name="permissions_title">Permissions</string>
     <string name="pin_title">Pin widgets</string>
+    <string name="pin_body">Ringer is happiest in a 1x1 or 2x2 slot. Steps stretches from 2x2 to 4x2. Compass starts at 1x1 and breathes best in 2x2.</string>
     <string name="footnote_title">Battery note</string>
-    <string name="footnote_body">The compass and step widgets use one lightweight foreground service so the home screen can keep moving in real time. The service only runs when a live sensor widget is actually pinned and ready.</string>
+    <string name="footnote_body">The app keeps one lightweight foreground service alive only when the steps or compass widget is pinned and able to stream live sensor data. The renderer layer is split per widget so adding new toys like a clock or fidget spinner later stays straightforward.</string>
+
     <string name="action_refresh">Refresh status</string>
     <string name="action_grant_policy">Grant ringer access</string>
     <string name="action_grant_activity">Grant activity access</string>
@@ -16,39 +25,42 @@
     <string name="action_pin_steps">Pin steps widget</string>
     <string name="action_pin_compass">Pin compass widget</string>
     <string name="pin_fallback_message">Open the home screen picker and add the widget manually.</string>
-    <string name="permission_policy_body">Notification policy access helps the ringer toggle behave consistently across OEM skins when bouncing between vibrate and ring.</string>
-    <string name="permission_activity_body">Activity Recognition is required for the step counter widget. If the phone does not expose a step sensor, the widget stays visible but shows that limitation clearly.</string>
+
+    <string name="permission_policy_body">Notification policy access helps the ringer toggle stay consistent on stricter OEM builds when bouncing between ring and vibrate.</string>
+    <string name="permission_activity_body">Activity Recognition is required for the live step count. If the device has no step sensor, the widget falls back to a clean unavailable state instead of stale text.</string>
+
     <string name="status_ringer_vibrate">Ringer is currently in vibrate mode.</string>
     <string name="status_ringer_ring">Ringer is live at volume %1$d.</string>
     <string name="status_policy_ready">Ringer access is ready.</string>
     <string name="status_policy_needed">Ringer access is still recommended for best compatibility.</string>
     <string name="status_steps_missing_sensor">This phone does not expose a step counter sensor.</string>
     <string name="status_steps_permission_needed">Steps widget is waiting on Activity Recognition permission.</string>
-    <string name="status_steps_waiting">Steps widget is ready, waiting for the first sensor sample.</string>
-    <string name="status_steps_ready">Steps widget is live with %1$d steps today.</string>
-    <string name="status_compass_missing_sensor">Compass widget cannot run because a compass sensor stack is missing.</string>
-    <string name="status_compass_waiting">Compass widget is ready, waiting for the first heading.</string>
+    <string name="status_steps_waiting">Steps widget is ready and waiting for the first live sample.</string>
+    <string name="status_steps_ready">Steps widget is live at %1$s / %2$s today.</string>
+    <string name="status_compass_missing_sensor">Compass widget cannot run because the device is missing the required sensor stack.</string>
+    <string name="status_compass_waiting">Compass widget is ready and waiting for the first heading.</string>
     <string name="status_compass_ready">Compass widget is live at %1$d degrees, %2$s.</string>
     <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d.</string>
     <string name="status_service_running">Live sensor service should be running right now.</string>
     <string name="status_service_idle">Live sensor service is idle until a steps or compass widget needs it.</string>
-    <string name="widget_ringer_title">RINGER</string>
-    <string name="widget_steps_title">STEPS</string>
-    <string name="widget_compass_title">COMPASS</string>
-    <string name="widget_steps_subtitle">TODAY</string>
+
+    <string name="widget_ringer_title">Ringer</string>
+    <string name="widget_steps_title">Steps</string>
+    <string name="widget_compass_title">Compass</string>
+
     <string name="ring_label">RING</string>
     <string name="vibrate_label">VIBRATE</string>
-    <string name="widget_ringer_ring_caption">Tap to mute to vibrate. Vol %1$d.</string>
-    <string name="widget_ringer_vibrate_caption">Tap to restore your last ring level.</string>
-    <string name="widget_steps_missing_sensor">No step sensor on this phone.</string>
-    <string name="widget_steps_needs_permission">Open the app and allow Activity Recognition.</string>
-    <string name="widget_steps_waiting">Waiting for motion data.</string>
-    <string name="widget_steps_updated">Updated %1$s.</string>
+
+    <string name="widget_steps_goal_value">/ %1$s</string>
+    <string name="widget_steps_na">NA</string>
+    <string name="widget_steps_locked">LOCK</string>
+    <string name="widget_steps_sensor_short">NO SENSOR</string>
+    <string name="widget_steps_allow_short">ALLOW IN APP</string>
+
     <string name="widget_compass_degrees">%1$03d°</string>
     <string name="widget_compass_placeholder">---°</string>
-    <string name="widget_compass_missing_sensor">Compass unavailable.</string>
-    <string name="widget_compass_waiting">Waiting for heading data.</string>
-    <string name="widget_compass_live">Live heading.</string>
+    <string name="widget_compass_sensor_short">NO SENSOR</string>
+
     <string name="notification_channel_name">Widget live updates</string>
     <string name="notification_channel_description">Keeps step and compass widgets refreshed on the home screen.</string>
     <string name="notification_title">Nothing Widgets live</string>

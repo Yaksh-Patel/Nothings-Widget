@@ -6,6 +6,7 @@ import java.time.LocalDate
 data class StepSnapshot(
     val totalSteps: Int,
     val todaySteps: Int,
+    val goalSteps: Int,
     val updatedAt: Long
 )
 
@@ -24,9 +25,12 @@ object WidgetPrefs {
     private const val KEY_STEP_TOTAL = "step_total"
     private const val KEY_STEP_TODAY = "step_today"
     private const val KEY_STEP_UPDATED_AT = "step_updated_at"
+    private const val KEY_STEP_GOAL = "step_goal"
     private const val KEY_COMPASS_DEGREES = "compass_degrees"
     private const val KEY_COMPASS_CARDINAL = "compass_cardinal"
     private const val KEY_COMPASS_UPDATED_AT = "compass_updated_at"
+
+    const val DEFAULT_STEP_GOAL = 10_000
 
     fun readLastRingVolume(context: Context, fallback: Int): Int {
         return prefs(context).getInt(KEY_LAST_RING_VOLUME, fallback)
@@ -68,7 +72,12 @@ object WidgetPrefs {
             .putLong(KEY_STEP_UPDATED_AT, now)
             .apply()
 
-        return StepSnapshot(totalSteps = totalSteps, todaySteps = todaySteps, updatedAt = now)
+        return StepSnapshot(
+            totalSteps = totalSteps,
+            todaySteps = todaySteps,
+            goalSteps = preferences.getInt(KEY_STEP_GOAL, DEFAULT_STEP_GOAL),
+            updatedAt = now
+        )
     }
 
     fun currentSteps(context: Context): StepSnapshot {
@@ -77,8 +86,17 @@ object WidgetPrefs {
         return StepSnapshot(
             totalSteps = preferences.getInt(KEY_STEP_TOTAL, 0),
             todaySteps = preferences.getInt(KEY_STEP_TODAY, 0),
+            goalSteps = preferences.getInt(KEY_STEP_GOAL, DEFAULT_STEP_GOAL),
             updatedAt = preferences.getLong(KEY_STEP_UPDATED_AT, 0L)
         )
+    }
+
+    fun readStepGoal(context: Context): Int {
+        return prefs(context).getInt(KEY_STEP_GOAL, DEFAULT_STEP_GOAL)
+    }
+
+    fun writeStepGoal(context: Context, goalSteps: Int) {
+        prefs(context).edit().putInt(KEY_STEP_GOAL, goalSteps).apply()
     }
 
     fun recordCompass(context: Context, degrees: Int, cardinal: String): CompassSnapshot {
