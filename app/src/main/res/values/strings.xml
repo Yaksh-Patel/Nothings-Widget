@@ -65,4 +65,9 @@
     <string name="notification_channel_description">Keeps step and compass widgets refreshed on the home screen.</string>
     <string name="notification_title">Nothing Widgets live</string>
     <string name="notification_body">Step and compass widgets are staying in sync.</string>
+    <!--  RingerWidgetRenderer: silent mode label (Fix 4)  -->
+    <string name="silent_label">Silent</string>
+    <!--  CompassWidgetRenderer: calibration pending state (Fix 10)  -->
+    <string name="widget_compass_calibrating">Calibrating…</string>
+    <string name="widget_compass_calibrating_short">—</string>
 </resources>

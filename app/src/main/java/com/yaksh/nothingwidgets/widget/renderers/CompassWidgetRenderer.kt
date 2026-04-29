@@ -23,32 +23,58 @@ object CompassWidgetRenderer : WidgetRenderer {
         val expanded = size.isAtLeast(2, 2)
         val snapshot = WidgetPrefs.currentCompass(context)
         val hasSensor = SensorServiceController.hasCompassSupport(context)
-        val degrees = if (hasSensor) snapshot.degrees else 0
-        val shortCardinal = if (hasSensor && snapshot.updatedAt != 0L) {
-            snapshot.cardinal
-        } else {
-            "N"
+
+        // FIX (ux): Distinguish three compass states:
+        //   1. No sensor hardware — show placeholder.
+        //   2. Sensor exists but no reading yet (updatedAt == 0L) — show calibrating state
+        //      with a visually distinct needle so the user knows to wave the phone.
+        //   3. Normal — show live heading.
+        val isCalibrating = hasSensor && snapshot.updatedAt == 0L
+        val degrees = when {
+            !hasSensor     -> 0
+            isCalibrating  -> 0
+            else           -> snapshot.degrees
         }
-        val longCardinal = CompassMath.longCardinal(shortCardinal)
+        val shortCardinal = when {
+            !hasSensor    -> "N"
+            isCalibrating -> "—"
+            else          -> snapshot.cardinal
+        }
+        val longCardinal = if (!hasSensor || isCalibrating) {
+            shortCardinal
+        } else {
+            CompassMath.longCardinal(shortCardinal)
+        }
 
         val views = RemoteViews(
             context.packageName,
             if (expanded) R.layout.widget_compass_expanded else R.layout.widget_compass_compact
         ).apply {
+            // When calibrating, set alpha to 0.4 so the needle looks "pending".
+            // The needle view must have an id of R.id.compassNeedle in both layouts.
             setFloat(R.id.compassNeedle, "setRotation", degrees.toFloat())
+            setFloat(
+                R.id.compassNeedle,
+                "setAlpha",
+                if (isCalibrating) 0.35f else 1.0f
+            )
 
             if (expanded) {
                 setTextViewText(
                     R.id.compassDegrees,
-                    if (hasSensor) {
-                        context.getString(R.string.widget_compass_degrees, degrees)
-                    } else {
-                        context.getString(R.string.widget_compass_placeholder)
+                    when {
+                        !hasSensor    -> context.getString(R.string.widget_compass_placeholder)
+                        isCalibrating -> context.getString(R.string.widget_compass_calibrating)
+                        else          -> context.getString(R.string.widget_compass_degrees, degrees)
                     }
                 )
                 setTextViewText(
                     R.id.compassDirection,
-                    if (hasSensor) longCardinal else context.getString(R.string.widget_compass_sensor_short)
+                    when {
+                        !hasSensor    -> context.getString(R.string.widget_compass_sensor_short)
+                        isCalibrating -> context.getString(R.string.widget_compass_calibrating_short)
+                        else          -> longCardinal
+                    }
                 )
             }
 

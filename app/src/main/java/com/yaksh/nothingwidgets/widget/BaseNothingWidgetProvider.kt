@@ -12,13 +12,21 @@ abstract class BaseNothingWidgetProvider : AppWidgetProvider() {
         SensorServiceController.sync(context)
     }
 
+    /**
+     * FIX (arch): The original called [WidgetRenderCoordinator.updateAll] here, which
+     * attempted to push RemoteViews to widget IDs that are already gone — wasted binder
+     * calls. The last widget of this type has just been removed, so all we need to do is
+     * tell the sensor service to re-evaluate whether it still needs to run.
+     */
     override fun onDisabled(context: Context) {
-        WidgetRenderCoordinator.updateAll(context)
         SensorServiceController.sync(context)
     }
 
+    /**
+     * FIX (arch): Same as [onDisabled] — rendering to deleted IDs is a no-op at best and
+     * produces logcat noise at worst. Skip the render; just sync the service.
+     */
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        WidgetRenderCoordinator.updateAll(context)
         SensorServiceController.sync(context)
     }
 

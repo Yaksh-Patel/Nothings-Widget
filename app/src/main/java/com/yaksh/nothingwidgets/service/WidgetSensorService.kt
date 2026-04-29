@@ -12,6 +12,8 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.SystemClock
 import com.yaksh.nothingwidgets.MainActivity
@@ -36,6 +38,11 @@ class WidgetSensorService : Service(), SensorEventListener {
     private var lastCompassUpdateAt = 0L
     private var lastCompassDegrees = -1
 
+    // FIX (perf): Off-load sensor callbacks to a background thread to avoid
+    // blocking the main looper, especially at SENSOR_DELAY_UI (≈60 ms).
+    private lateinit var sensorThread: HandlerThread
+    private lateinit var sensorHandler: Handler
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -45,13 +52,33 @@ class WidgetSensorService : Service(), SensorEventListener {
         }
 
         startLiveNotification()
-        registerActiveSensors()
+
+        // FIX (perf): Create a dedicated HandlerThread for sensor work before registering.
+        if (!::sensorThread.isInitialized || !sensorThread.isAlive) {
+            sensorThread = HandlerThread("SensorThread").also { it.start() }
+            sensorHandler = Handler(sensorThread.looper)
+        }
+
+        val sensorsRegistered = registerActiveSensors()
+
+        // FIX (bug): If we started the foreground notification but registered no sensors,
+        // there is nothing useful to keep alive. Stop cleanly instead of persisting as a
+        // zombie notification with no sensor work happening.
+        if (!sensorsRegistered) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         WidgetRenderCoordinator.updateAll(this)
         return START_STICKY
     }
 
     override fun onDestroy() {
         sensorManager.unregisterListener(this)
+        if (::sensorThread.isInitialized) {
+            sensorThread.quitSafely()
+        }
         super.onDestroy()
     }
 
@@ -84,30 +111,47 @@ class WidgetSensorService : Service(), SensorEventListener {
         }
     }
 
-    private fun registerActiveSensors() {
+    /**
+     * Registers sensors that are actually needed.
+     *
+     * FIX (perf): Listeners now target [sensorHandler] so callbacks arrive on a
+     * background thread, not the main looper.
+     *
+     * @return true if at least one sensor listener was registered.
+     */
+    private fun registerActiveSensors(): Boolean {
         sensorManager.unregisterListener(this)
+        var registered = false
 
         if (WidgetPresence.hasStepsWidgets(this) &&
             SensorServiceController.isActivityRecognitionGranted(this)
         ) {
             sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)?.let {
-                sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+                sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL, sensorHandler)
+                registered = true
             }
         }
 
         if (WidgetPresence.hasCompassWidgets(this)) {
             val rotationVector = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
             if (rotationVector != null) {
-                sensorManager.registerListener(this, rotationVector, SensorManager.SENSOR_DELAY_UI)
+                sensorManager.registerListener(this, rotationVector, SensorManager.SENSOR_DELAY_UI, sensorHandler)
+                registered = true
             } else {
+                var compassFallback = false
                 sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-                    sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+                    sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI, sensorHandler)
+                    compassFallback = true
                 }
                 sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)?.let {
-                    sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+                    sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI, sensorHandler)
+                    compassFallback = true
                 }
+                if (compassFallback) registered = true
             }
         }
+
+        return registered
     }
 
     private fun publishFallbackHeading() {
@@ -166,7 +210,10 @@ class WidgetSensorService : Service(), SensorEventListener {
         )
 
         val notification = Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_popup_sync)
+            // FIX (ux): Use a branded notification icon instead of the generic system sync icon.
+            // Add a monochrome 24dp white-on-transparent drawable named ic_notification to
+            // res/drawable/ — the placeholder below references it.
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notification_title))
             .setContentText(getString(R.string.notification_body))
             .setOngoing(true)

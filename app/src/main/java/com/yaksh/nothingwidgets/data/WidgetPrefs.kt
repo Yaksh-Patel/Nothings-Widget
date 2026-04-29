@@ -40,14 +40,27 @@ object WidgetPrefs {
         prefs(context).edit().putInt(KEY_LAST_RING_VOLUME, volume).apply()
     }
 
+    /**
+     * Called on ACTION_DATE_CHANGED to roll the daily step window forward.
+     *
+     * FIX (bug): The original used [SharedPreferences.Editor.apply] (async write), then
+     * [currentSteps] → [ensureStepWindow] could race against it and see the old day key,
+     * triggering a second rollover with lastTotal == 0 — permanently zeroing the baseline.
+     *
+     * Using [SharedPreferences.Editor.commit] here ensures the new day and new baseline are
+     * flushed to disk before any subsequent read. commit() is intentionally synchronous;
+     * callers must not invoke this from the main thread (it is only called from
+     * [SystemEventReceiver], which runs in a background-safe context).
+     */
     fun rollStepsToToday(context: Context) {
         val preferences = prefs(context)
+        // Read the last known hardware total BEFORE writing anything.
         val lastTotal = preferences.getInt(KEY_STEP_TOTAL, 0)
         preferences.edit()
             .putString(KEY_STEP_DAY, todayKey())
             .putInt(KEY_STEP_BASELINE, lastTotal)
             .putInt(KEY_STEP_TODAY, 0)
-            .apply()
+            .commit() // Synchronous — prevents the read-after-write race in ensureStepWindow.
     }
 
     fun recordStepSample(context: Context, totalSteps: Int): StepSnapshot {

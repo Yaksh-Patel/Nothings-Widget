@@ -18,38 +18,44 @@ object RingerWidgetRenderer : WidgetRenderer {
     override val providerClass: Class<out AppWidgetProvider> = RingerToggleWidgetProvider::class.java
 
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
+        // Always read a fresh snapshot to get the true device state.
         val state = AudioController.snapshot(context)
         val size = WidgetSizeResolver.resolve(appWidgetManager, appWidgetId)
         val compact = size.widthCells == 1 && size.heightCells == 1
         val audioManager = context.getSystemService(AudioManager::class.java)
         val maxRingVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_RING).coerceAtLeast(1)
+
         val views = RemoteViews(
             context.packageName,
             if (compact) R.layout.widget_ringer_compact else R.layout.widget_ringer_expanded
         ).apply {
-            val backgroundRes = if (state.isVibrate) {
-                R.drawable.bg_widget_orb_alert
-            } else {
-                R.drawable.bg_widget_orb
+            // FIX (ux): Three visual states — ring, vibrate, silent — instead of two.
+            val backgroundRes = when {
+                state.isSilent  -> R.drawable.bg_widget_orb_alert
+                state.isVibrate -> R.drawable.bg_widget_orb_alert
+                else            -> R.drawable.bg_widget_orb
             }
-            val iconRes = if (state.isVibrate) {
-                R.drawable.ic_ringer_vibrate
-            } else if (state.volume <= (maxRingVolume * 0.45f)) {
-                R.drawable.ic_ringer_min
-            } else {
-                R.drawable.ic_ringer_max
+
+            // FIX (ux): Reflect silent mode with its own icon.
+            // Add ic_ringer_silent (muted speaker) to res/drawable/ alongside the other ringer icons.
+            val iconRes = when {
+                state.isSilent -> R.drawable.ic_ringer_silent
+                state.isVibrate -> R.drawable.ic_ringer_vibrate
+                state.volume <= (maxRingVolume * 0.45f) -> R.drawable.ic_ringer_min
+                else -> R.drawable.ic_ringer_max
             }
 
             setImageViewResource(R.id.ringerIcon, iconRes)
             setInt(R.id.ringerOrb, "setBackgroundResource", backgroundRes)
 
             if (!compact) {
+                // FIX (ux): Show "Silent" label for the third state.
                 setTextViewText(
                     R.id.ringerMode,
-                    if (state.isVibrate) {
-                        context.getString(R.string.vibrate_label)
-                    } else {
-                        context.getString(R.string.ring_label)
+                    when {
+                        state.isSilent  -> context.getString(R.string.silent_label)
+                        state.isVibrate -> context.getString(R.string.vibrate_label)
+                        else            -> context.getString(R.string.ring_label)
                     }
                 )
             }
