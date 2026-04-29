@@ -28,6 +28,9 @@ drawable bg_widget_orb
 drawable bg_widget_orb_alert
 drawable ic_app_icon
 drawable ic_compass_needle
+drawable ic_ringer_max
+drawable ic_ringer_min
+drawable ic_ringer_vibrate
 id activityPermissionButton
 id compassDegrees
 id compassDirection

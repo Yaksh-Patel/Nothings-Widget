@@ -21,13 +21,14 @@ object WidgetArtFactory {
         val density = context.resources.displayMetrics.density
         val widthPx = (widthDp * density).roundToInt().coerceAtLeast(1)
         val heightPx = (heightDp * density).roundToInt().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val sidePx = min(widthPx, heightPx).coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(sidePx, sidePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val minDimension = min(widthPx, heightPx).toFloat()
-        val radius = (minDimension * 0.39f).coerceAtLeast(12f)
-        val dotRadius = (minDimension * 0.0275f).coerceIn(2.6f, 6.4f)
-        val centerX = widthPx / 2f
-        val centerY = heightPx / 2f
+        val side = sidePx.toFloat()
+        val radius = (side * 0.402f).coerceAtLeast(12f)
+        val dotRadius = (side * 0.0175f).coerceIn(1.8f, 4.1f)
+        val centerX = side / 2f
+        val centerY = side / 2f
         val rawActiveDots = (DOT_COUNT * progress.coerceIn(0f, 1f)).roundToInt()
         val activeDots = if (enabled && progress > 0f) rawActiveDots.coerceAtLeast(1) else rawActiveDots
 
@@ -63,5 +64,5 @@ object WidgetArtFactory {
         }
     }
 
-    private const val DOT_COUNT = 56
+    private const val DOT_COUNT = 64
 }

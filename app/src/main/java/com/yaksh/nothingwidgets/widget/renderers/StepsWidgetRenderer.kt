@@ -34,9 +34,9 @@ object StepsWidgetRenderer : WidgetRenderer {
             0f
         }
         val bigSizeSp = when {
-            size.widthCells >= 4 -> 38f
-            size.widthCells >= 3 -> 35f
-            else -> 32f
+            size.widthCells >= 4 -> 36f
+            size.widthCells >= 3 -> 33f
+            else -> 29f
         }
 
         val views = RemoteViews(context.packageName, R.layout.widget_steps_responsive).apply {
@@ -63,7 +63,7 @@ object StepsWidgetRenderer : WidgetRenderer {
             setTextViewTextSize(
                 R.id.stepsGoal,
                 TypedValue.COMPLEX_UNIT_SP,
-                if (size.widthCells >= 4) 15f else 14f
+                if (size.widthCells >= 4) 14f else 13f
             )
             setImageViewBitmap(
                 R.id.stepsProgressRing,

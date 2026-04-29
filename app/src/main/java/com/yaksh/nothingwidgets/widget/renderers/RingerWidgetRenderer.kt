@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.widget.RemoteViews
 import com.yaksh.nothingwidgets.R
 import com.yaksh.nothingwidgets.util.AudioController
@@ -20,6 +21,8 @@ object RingerWidgetRenderer : WidgetRenderer {
         val state = AudioController.snapshot(context)
         val size = WidgetSizeResolver.resolve(appWidgetManager, appWidgetId)
         val compact = size.widthCells == 1 && size.heightCells == 1
+        val audioManager = context.getSystemService(AudioManager::class.java)
+        val maxRingVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_RING).coerceAtLeast(1)
         val views = RemoteViews(
             context.packageName,
             if (compact) R.layout.widget_ringer_compact else R.layout.widget_ringer_expanded
@@ -30,9 +33,11 @@ object RingerWidgetRenderer : WidgetRenderer {
                 R.drawable.bg_widget_orb
             }
             val iconRes = if (state.isVibrate) {
-                android.R.drawable.ic_lock_silent_mode
+                R.drawable.ic_ringer_vibrate
+            } else if (state.volume <= (maxRingVolume * 0.45f)) {
+                R.drawable.ic_ringer_min
             } else {
-                android.R.drawable.ic_lock_silent_mode_off
+                R.drawable.ic_ringer_max
             }
 
             setImageViewResource(R.id.ringerIcon, iconRes)

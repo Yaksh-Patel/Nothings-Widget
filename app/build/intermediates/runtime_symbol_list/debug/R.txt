@@ -26,6 +26,9 @@ int drawable bg_widget_orb 0x7f02000a
 int drawable bg_widget_orb_alert 0x7f02000b
 int drawable ic_app_icon 0x7f02000c
 int drawable ic_compass_needle 0x7f02000d
+int drawable ic_ringer_max 0x7f02000e
+int drawable ic_ringer_min 0x7f02000f
+int drawable ic_ringer_vibrate 0x7f020010
 int id activityPermissionButton 0x7f030000
 int id compassDegrees 0x7f030001
 int id compassDirection 0x7f030002
