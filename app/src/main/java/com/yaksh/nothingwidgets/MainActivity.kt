@@ -1,7 +1,6 @@
 package com.yaksh.nothingwidgets
 
 import android.Manifest
-import android.app.Activity
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -9,6 +8,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -18,6 +18,7 @@ import android.widget.Button
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.AudioController
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
@@ -28,7 +29,25 @@ import com.yaksh.nothingwidgets.widget.WidgetPresence
 import com.yaksh.nothingwidgets.widget.WidgetRenderCoordinator
 import java.text.NumberFormat
 
-class MainActivity : Activity() {
+/**
+ * PATCH 2 FIX (arch): Migrated from [android.app.Activity] → [AppCompatActivity].
+ *
+ * Benefits:
+ *  - Backported Material theming and `ViewCompat` helpers.
+ *  - `onBackPressedDispatcher` (modern back-press handling — avoids deprecation on API 33+).
+ *  - Edge-to-edge support via `WindowCompat`.
+ *  - Required for any future Jetpack / Compose adoption.
+ *
+ * Requires adding `androidx.appcompat:appcompat` to dependencies in build.gradle.kts:
+ *   implementation("androidx.appcompat:appcompat:1.7.0")
+ *
+ * PATCH 2 FIX (ux): `updateStatus()` now reflects the silent ringer mode introduced in
+ * Patch 1's AudioController fix.
+ *
+ * PATCH 2 FIX (perf): `updateStatus()` now calls `WidgetPresence.allIds()` once (one
+ * AppWidgetManager binder call) instead of three separate calls.
+ */
+class MainActivity : AppCompatActivity() {
 
     private lateinit var ringerStatus: TextView
     private lateinit var policyStatus: TextView
@@ -111,10 +130,11 @@ class MainActivity : Activity() {
         val hasCompassSensor = SensorServiceController.hasCompassSupport(this)
         val numberFormatter = NumberFormat.getIntegerInstance()
 
-        ringerStatus.text = if (ringState.isVibrate) {
-            getString(R.string.status_ringer_vibrate)
-        } else {
-            getString(R.string.status_ringer_ring, ringState.volume)
+        // FIX (ux): Status now reflects silent mode introduced in Patch 1.
+        ringerStatus.text = when {
+            ringState.isSilent  -> getString(R.string.status_ringer_silent)
+            ringState.isVibrate -> getString(R.string.status_ringer_vibrate)
+            else                -> getString(R.string.status_ringer_ring, ringState.volume)
         }
 
         policyStatus.text = if (policyGranted) {
@@ -144,11 +164,13 @@ class MainActivity : Activity() {
             )
         }
 
+        // FIX (perf): Single AppWidgetManager binder call via allIds() instead of three.
+        val allIds = WidgetPresence.allIds(this)
         widgetStatus.text = getString(
             R.string.status_widgets_live,
-            WidgetPresence.ringerIds(this).size,
-            WidgetPresence.stepsIds(this).size,
-            WidgetPresence.compassIds(this).size
+            allIds.ringerIds.size,
+            allIds.stepsIds.size,
+            allIds.compassIds.size
         )
 
         serviceStatus.text = if (SensorServiceController.shouldRun(this)) {
@@ -214,7 +236,7 @@ class MainActivity : Activity() {
 
     private fun persistGoal() {
         WidgetPrefs.writeStepGoal(this, pendingStepGoal)
-        WidgetRenderCoordinator.updateStepsWidgets(this)
+        WidgetRenderCoordinator.updateProvider(this, StepsWidgetProvider::class.java)
         updateStatus()
     }
 

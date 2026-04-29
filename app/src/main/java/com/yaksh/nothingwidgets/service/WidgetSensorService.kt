@@ -20,7 +20,9 @@ import com.yaksh.nothingwidgets.MainActivity
 import com.yaksh.nothingwidgets.R
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.CompassMath
+import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
+import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
 import com.yaksh.nothingwidgets.widget.WidgetPresence
 import com.yaksh.nothingwidgets.widget.WidgetRenderCoordinator
 
@@ -38,8 +40,6 @@ class WidgetSensorService : Service(), SensorEventListener {
     private var lastCompassUpdateAt = 0L
     private var lastCompassDegrees = -1
 
-    // FIX (perf): Off-load sensor callbacks to a background thread to avoid
-    // blocking the main looper, especially at SENSOR_DELAY_UI (≈60 ms).
     private lateinit var sensorThread: HandlerThread
     private lateinit var sensorHandler: Handler
 
@@ -53,7 +53,6 @@ class WidgetSensorService : Service(), SensorEventListener {
 
         startLiveNotification()
 
-        // FIX (perf): Create a dedicated HandlerThread for sensor work before registering.
         if (!::sensorThread.isInitialized || !sensorThread.isAlive) {
             sensorThread = HandlerThread("SensorThread").also { it.start() }
             sensorHandler = Handler(sensorThread.looper)
@@ -61,9 +60,6 @@ class WidgetSensorService : Service(), SensorEventListener {
 
         val sensorsRegistered = registerActiveSensors()
 
-        // FIX (bug): If we started the foreground notification but registered no sensors,
-        // there is nothing useful to keep alive. Stop cleanly instead of persisting as a
-        // zombie notification with no sensor work happening.
         if (!sensorsRegistered) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -88,7 +84,8 @@ class WidgetSensorService : Service(), SensorEventListener {
         when (event.sensor.type) {
             Sensor.TYPE_STEP_COUNTER -> {
                 WidgetPrefs.recordStepSample(this, event.values[0].toInt())
-                WidgetRenderCoordinator.updateStepsWidgets(this)
+                // PATCH 2: Use updateProvider() — named helpers removed from coordinator.
+                WidgetRenderCoordinator.updateProvider(this, StepsWidgetProvider::class.java)
             }
 
             Sensor.TYPE_ROTATION_VECTOR -> {
@@ -111,14 +108,6 @@ class WidgetSensorService : Service(), SensorEventListener {
         }
     }
 
-    /**
-     * Registers sensors that are actually needed.
-     *
-     * FIX (perf): Listeners now target [sensorHandler] so callbacks arrive on a
-     * background thread, not the main looper.
-     *
-     * @return true if at least one sensor listener was registered.
-     */
     private fun registerActiveSensors(): Boolean {
         sensorManager.unregisterListener(this)
         var registered = false
@@ -155,19 +144,12 @@ class WidgetSensorService : Service(), SensorEventListener {
     }
 
     private fun publishFallbackHeading() {
-        if (!hasAccelerometerReading || !hasMagnetometerReading) {
-            return
-        }
+        if (!hasAccelerometerReading || !hasMagnetometerReading) return
 
         val success = SensorManager.getRotationMatrix(
-            rotationMatrix,
-            null,
-            accelerometerReading,
-            magnetometerReading
+            rotationMatrix, null, accelerometerReading, magnetometerReading
         )
-        if (!success) {
-            return
-        }
+        if (!success) return
 
         SensorManager.getOrientation(rotationMatrix, orientation)
         publishHeading(Math.toDegrees(orientation[0].toDouble()).toFloat())
@@ -181,28 +163,23 @@ class WidgetSensorService : Service(), SensorEventListener {
 
         val normalized = CompassMath.normalize(smoothed)
         val now = SystemClock.elapsedRealtime()
-        val headingDelta = if (lastCompassDegrees == -1) {
-            180f
-        } else {
-            CompassMath.delta(lastCompassDegrees.toFloat(), normalized.toFloat())
-        }
+        val headingDelta = if (lastCompassDegrees == -1) 180f
+        else CompassMath.delta(lastCompassDegrees.toFloat(), normalized.toFloat())
 
-        if (now - lastCompassUpdateAt < 250L && headingDelta < 2f) {
-            return
-        }
+        if (now - lastCompassUpdateAt < 250L && headingDelta < 2f) return
 
         lastCompassUpdateAt = now
         lastCompassDegrees = normalized
         WidgetPrefs.recordCompass(this, normalized, CompassMath.shortCardinal(normalized))
-        WidgetRenderCoordinator.updateCompassWidgets(this)
+        // PATCH 2: Use updateProvider() — named helpers removed from coordinator.
+        WidgetRenderCoordinator.updateProvider(this, CompassWidgetProvider::class.java)
     }
 
     private fun startLiveNotification() {
         createChannel()
 
         val contentIntent = PendingIntent.getActivity(
-            this,
-            400,
+            this, 400,
             Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
@@ -210,9 +187,6 @@ class WidgetSensorService : Service(), SensorEventListener {
         )
 
         val notification = Notification.Builder(this, CHANNEL_ID)
-            // FIX (ux): Use a branded notification icon instead of the generic system sync icon.
-            // Add a monochrome 24dp white-on-transparent drawable named ic_notification to
-            // res/drawable/ — the placeholder below references it.
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notification_title))
             .setContentText(getString(R.string.notification_body))
@@ -221,11 +195,7 @@ class WidgetSensorService : Service(), SensorEventListener {
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            )
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }

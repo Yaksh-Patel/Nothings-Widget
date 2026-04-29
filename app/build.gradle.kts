@@ -5,13 +5,11 @@ plugins {
 
 android {
     namespace = "com.yaksh.nothingwidgets"
-    // FIX (build): Bumped from 34 → 35 (Android 15, stable). Also bumped targetSdk to match.
     compileSdk = 35
 
     defaultConfig {
         applicationId = "com.yaksh.nothingwidgets"
         minSdk = 31
-        // FIX (build): targetSdk bumped to 35 in line with compileSdk.
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
@@ -19,9 +17,6 @@ android {
 
     buildTypes {
         release {
-            // FIX (build): Enable R8 minification + shrinking for the release APK.
-            // For a widget-only app the rules below are sufficient; add keep rules to
-            // proguard-rules.pro only if you add reflection-heavy libraries later.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -45,4 +40,6 @@ android {
 }
 
 dependencies {
+    // PATCH 2: Required for MainActivity → AppCompatActivity migration.
+    implementation("androidx.appcompat:appcompat:1.7.0")
 }

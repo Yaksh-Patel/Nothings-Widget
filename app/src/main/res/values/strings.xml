@@ -70,4 +70,6 @@
     <!--  CompassWidgetRenderer: calibration pending state (Fix 10)  -->
     <string name="widget_compass_calibrating">Calibrating…</string>
     <string name="widget_compass_calibrating_short">—</string>
+    <!--  MainActivity: silent ringer status line (Patch 2 Fix 4)  -->
+    <string name="status_ringer_silent">Ringer is currently silent.</string>
 </resources>

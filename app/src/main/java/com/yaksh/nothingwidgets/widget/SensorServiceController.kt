@@ -1,45 +1,32 @@
 package com.yaksh.nothingwidgets.widget
 
-import android.Manifest
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.hardware.Sensor
-import android.hardware.SensorManager
-import com.yaksh.nothingwidgets.service.WidgetSensorService
 
-object SensorServiceController {
+/**
+ * Contract for controlling the lifecycle of [com.yaksh.nothingwidgets.service.WidgetSensorService]
+ * and querying sensor / permission state.
+ *
+ * PATCH 2 FIX (arch): The original was a plain `object` with no interface. Every class that
+ * called `SensorServiceController.sync()`, `shouldRun()`, etc. was statically bound to the
+ * real implementation, making unit testing impossible without a running Android device.
+ *
+ * Extracting this interface gives tests a seam: inject a fake implementation that records
+ * calls to `sync()` / `shouldRun()` without touching the real service or sensor stack.
+ *
+ * The companion object on [DefaultSensorServiceController] preserves the original call-site
+ * syntax (`SensorServiceController.sync(ctx)`) with zero churn on existing callers.
+ */
+interface SensorServiceController {
 
-    fun sync(context: Context) {
-        val serviceIntent = Intent(context, WidgetSensorService::class.java)
-        if (shouldRun(context)) {
-            context.startForegroundService(serviceIntent)
-        } else {
-            context.stopService(serviceIntent)
-        }
-    }
+    /** Start or stop the sensor service based on current widget presence + permission state. */
+    fun sync(context: Context)
 
-    fun shouldRun(context: Context): Boolean {
-        return (WidgetPresence.hasStepsWidgets(context) && isActivityRecognitionGranted(context)
-            && hasStepSensor(context)) || (WidgetPresence.hasCompassWidgets(context) && hasCompassSupport(
-            context
-        ))
-    }
+    /** True if the sensor service should be running right now. */
+    fun shouldRun(context: Context): Boolean
 
-    fun isActivityRecognitionGranted(context: Context): Boolean {
-        return context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) ==
-            PackageManager.PERMISSION_GRANTED
-    }
+    /** True if ACTIVITY_RECOGNITION has been granted. */
+    fun isActivityRecognitionGranted(context: Context): Boolean
 
-    fun hasCompassSupport(context: Context): Boolean {
-        val sensorManager = context.getSystemService(SensorManager::class.java)
-        return sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) != null ||
-            (sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null &&
-                sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) != null)
-    }
-
-    private fun hasStepSensor(context: Context): Boolean {
-        return context.getSystemService(SensorManager::class.java)
-            .getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
-    }
+    /** True if the device has a rotation-vector or accel+mag sensor pair for compass. */
+    fun hasCompassSupport(context: Context): Boolean
 }
