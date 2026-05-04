@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.yaksh.nothingwidgets.app-mergeReleaseResources-2:/values-port/values-port.xml",
+            "map": [
+                {
+                    "source": "/Users/yaksh/.gradle/caches/transforms-4/4f3d3441c042e1655482b33d651545a2/transformed/appcompat-1.7.0/res/values-port/values-port.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "55",
+                        "endOffsets": "106"
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -28,11 +28,14 @@ drawable bg_widget_orb
 drawable bg_widget_orb_alert
 drawable ic_app_icon
 drawable ic_compass_needle
+drawable ic_notification
 drawable ic_ringer_max
 drawable ic_ringer_min
+drawable ic_ringer_silent
 drawable ic_ringer_vibrate
 id activityPermissionButton
 id compassDegrees
+id compassDial
 id compassDirection
 id compassNeedle
 id compassStatus
@@ -92,12 +95,14 @@ string pin_body
 string pin_fallback_message
 string pin_title
 string ring_label
+string silent_label
 string status_compass_missing_sensor
 string status_compass_ready
 string status_compass_waiting
 string status_policy_needed
 string status_policy_ready
 string status_ringer_ring
+string status_ringer_silent
 string status_ringer_vibrate
 string status_service_idle
 string status_service_running
@@ -108,6 +113,8 @@ string status_steps_waiting
 string status_title
 string status_widgets_live
 string vibrate_label
+string widget_compass_calibrating
+string widget_compass_calibrating_short
 string widget_compass_degrees
 string widget_compass_placeholder
 string widget_compass_sensor_short
@@ -120,6 +127,8 @@ string widget_steps_na
 string widget_steps_sensor_short
 string widget_steps_title
 style Theme.NothingWidgets
+xml backup_rules
 xml compass_widget_info
+xml data_extraction_rules
 xml ringer_toggle_widget_info
 xml steps_widget_info

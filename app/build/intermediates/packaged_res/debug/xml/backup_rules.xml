@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    backup_rules.xml  — used by android:fullBackupContent (API 23-30)
+
+    Same intent as data_extraction_rules.xml: exclude the step-hardware prefs
+    that would be wrong when restored to a different device.
+-->
+<full-backup-content>
+    <!--
+        Exclude the entire nothing_widgets SharedPreferences file.
+        The step baseline, total, and day key are hardware-specific and will
+        corrupt step counting after a device restore. Ring volume and compass
+        prefs are small enough that losing them on restore is acceptable.
+    -->
+    <exclude
+        domain="sharedpref"
+        path="nothing_widgets.xml" />
+</full-backup-content>
