@@ -11,6 +11,8 @@ import kotlin.math.sin
 
 object WidgetArtFactory {
 
+    private const val DOT_COUNT = 64
+
     // FIX (perf): Cache the last rendered bitmap so we don't allocate on every sensor tick.
     // The cache is invalidated when any input that affects rendering changes.
     private var cachedBitmap: Bitmap? = null
@@ -119,5 +121,4 @@ object WidgetArtFactory {
         }
     }
 
-    private const val DOT_COUNT = 64
 }

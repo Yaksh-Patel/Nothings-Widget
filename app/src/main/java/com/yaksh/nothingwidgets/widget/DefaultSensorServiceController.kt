@@ -9,22 +9,21 @@ import android.hardware.SensorManager
 import com.yaksh.nothingwidgets.service.WidgetSensorService
 
 /**
- * Production implementation of [SensorServiceController].
+ * Production implementation of [SensorServiceControllerDelegate].
  *
  * PATCH 2 FIX (arch): Logic is identical to the original `object SensorServiceController`.
- * It now lives behind the [SensorServiceController] interface so tests can swap it out.
+ * It now lives behind the [SensorServiceControllerDelegate] interface so tests can swap it out.
  *
- * **Preserving call-site syntax**: The companion object re-exposes every function as a
- * static-style call that delegates to [instance]. Existing callers
- * (`SensorServiceController.sync(ctx)`) require zero changes.
+ * The [SensorServiceController] facade keeps existing callers
+ * (`SensorServiceController.sync(ctx)`) unchanged.
  *
- * To inject a test double, reassign [instance] before the test runs:
+ * To inject a test double, reassign [SensorServiceController.instance] before the test runs:
  * ```kotlin
  * SensorServiceController.instance = FakeSensorServiceController()
  * ```
  * Reset it to [DefaultSensorServiceController] in `@After` to avoid test pollution.
  */
-object DefaultSensorServiceController : SensorServiceController {
+object DefaultSensorServiceController : SensorServiceControllerDelegate {
 
     override fun sync(context: Context) {
         val serviceIntent = Intent(context, WidgetSensorService::class.java)
@@ -58,25 +57,4 @@ object DefaultSensorServiceController : SensorServiceController {
         return context.getSystemService(SensorManager::class.java)
             .getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
     }
-}
-
-/**
- * Global accessor that preserves the original `SensorServiceController.sync(ctx)` call syntax
- * while allowing tests to swap the implementation.
- *
- * All existing callers of the original `object SensorServiceController` continue to compile
- * unchanged — they were already calling `SensorServiceController.sync(...)` which now routes
- * through this companion.
- */
-// Re-export as a top-level object alias so callers don't need to rename anything.
-// Replace `object SensorServiceController` in every import with this file — the companion
-// below provides identical static-style access.
-object SensorServiceController : SensorServiceController by instance {
-
-    /**
-     * The active implementation. Defaults to [DefaultSensorServiceController].
-     * Reassign in tests to inject a fake.
-     */
-    var instance: SensorServiceController = DefaultSensorServiceController
-        set(value) { field = value }
 }

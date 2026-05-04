@@ -13,10 +13,10 @@ import android.content.Context
  * Extracting this interface gives tests a seam: inject a fake implementation that records
  * calls to `sync()` / `shouldRun()` without touching the real service or sensor stack.
  *
- * The companion object on [DefaultSensorServiceController] preserves the original call-site
+ * The [SensorServiceController] object preserves the original call-site
  * syntax (`SensorServiceController.sync(ctx)`) with zero churn on existing callers.
  */
-interface SensorServiceController {
+interface SensorServiceControllerDelegate {
 
     /** Start or stop the sensor service based on current widget presence + permission state. */
     fun sync(context: Context)
@@ -29,4 +29,27 @@ interface SensorServiceController {
 
     /** True if the device has a rotation-vector or accel+mag sensor pair for compass. */
     fun hasCompassSupport(context: Context): Boolean
+}
+
+/**
+ * Public facade that keeps the original `SensorServiceController.sync(ctx)` call syntax while
+ * allowing tests to replace [instance].
+ */
+object SensorServiceController : SensorServiceControllerDelegate {
+
+    /**
+     * The active implementation. Defaults to [DefaultSensorServiceController].
+     * Reassign in tests to inject a fake.
+     */
+    var instance: SensorServiceControllerDelegate = DefaultSensorServiceController
+        set(value) { field = value }
+
+    override fun sync(context: Context) = instance.sync(context)
+
+    override fun shouldRun(context: Context): Boolean = instance.shouldRun(context)
+
+    override fun isActivityRecognitionGranted(context: Context): Boolean =
+        instance.isActivityRecognitionGranted(context)
+
+    override fun hasCompassSupport(context: Context): Boolean = instance.hasCompassSupport(context)
 }
