@@ -15,6 +15,8 @@ import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -22,12 +24,16 @@ import androidx.appcompat.app.AppCompatActivity
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.AudioController
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
+import com.yaksh.nothingwidgets.widget.FidgetSpinnerWidgetProvider
 import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
 import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
 import com.yaksh.nothingwidgets.widget.WidgetPresence
 import com.yaksh.nothingwidgets.widget.WidgetRenderCoordinator
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * PATCH 2 FIX (arch): Migrated from [android.app.Activity] → [AppCompatActivity].
@@ -49,6 +55,8 @@ import java.text.NumberFormat
  */
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var mainScroll: ScrollView
+    private lateinit var stepsHistorySection: View
     private lateinit var ringerStatus: TextView
     private lateinit var policyStatus: TextView
     private lateinit var stepsStatus: TextView
@@ -60,10 +68,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pinRingerButton: Button
     private lateinit var pinStepsButton: Button
     private lateinit var pinCompassButton: Button
+    private lateinit var pinFidgetButton: Button
     private lateinit var refreshButton: Button
     private lateinit var goalValue: TextView
     private lateinit var goalSummary: TextView
     private lateinit var goalSeekBar: SeekBar
+    private lateinit var historySummary: TextView
+    private lateinit var historyAverage: TextView
+    private lateinit var historyBest: TextView
+    private lateinit var stepsHistoryRows: LinearLayout
 
     private var pendingStepGoal = WidgetPrefs.DEFAULT_STEP_GOAL
 
@@ -101,12 +114,25 @@ class MainActivity : AppCompatActivity() {
             requestPin(CompassWidgetProvider::class.java)
         }
 
+        pinFidgetButton.setOnClickListener {
+            tap(it)
+            requestPin(FidgetSpinnerWidgetProvider::class.java)
+        }
+
         refreshButton.setOnClickListener {
             tap(it)
             WidgetRenderCoordinator.updateAll(this)
             SensorServiceController.sync(this)
             updateStatus()
         }
+
+        handleOpenIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenIntent(intent)
     }
 
     override fun onResume() {
@@ -170,7 +196,8 @@ class MainActivity : AppCompatActivity() {
             R.string.status_widgets_live,
             allIds.ringerIds.size,
             allIds.stepsIds.size,
-            allIds.compassIds.size
+            allIds.compassIds.size,
+            allIds.fidgetIds.size
         )
 
         serviceStatus.text = if (SensorServiceController.shouldRun(this)) {
@@ -183,6 +210,7 @@ class MainActivity : AppCompatActivity() {
         activityPermissionButton.isEnabled = hasStepSensor && !activityGranted
         pinStepsButton.isEnabled = hasStepSensor
         pinCompassButton.isEnabled = hasCompassSensor
+        updateStepHistory()
     }
 
     private fun requestPin(providerClass: Class<out AppWidgetProvider>) {
@@ -240,6 +268,53 @@ class MainActivity : AppCompatActivity() {
         updateStatus()
     }
 
+    private fun updateStepHistory() {
+        val history = WidgetPrefs.readStepHistory(this)
+        val numberFormatter = NumberFormat.getIntegerInstance()
+        val totalSteps = history.sumOf { it.steps }
+        val averageSteps = if (history.isEmpty()) 0 else totalSteps / history.size
+        val bestDay = history.maxByOrNull { it.steps }
+
+        historySummary.text = getString(
+            R.string.history_summary,
+            numberFormatter.format(totalSteps)
+        )
+        historyAverage.text = getString(
+            R.string.history_average,
+            numberFormatter.format(averageSteps)
+        )
+        historyBest.text = getString(
+            R.string.history_best,
+            bestDay?.let { formatHistoryDate(it.dateKey) } ?: formatHistoryDate(LocalDate.now().toString()),
+            numberFormatter.format(bestDay?.steps ?: 0)
+        )
+
+        stepsHistoryRows.removeAllViews()
+        history.forEach { record ->
+            val row = LinearLayout(this).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, 7, 0, 7)
+            }
+            val dateView = TextView(this).apply {
+                text = formatHistoryDate(record.dateKey)
+                setTextColor(getColor(R.color.text_secondary))
+                textSize = 13f
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val stepsView = TextView(this).apply {
+                text = numberFormatter.format(record.steps)
+                setTextColor(getColor(R.color.text_primary))
+                textSize = 14f
+                gravity = android.view.Gravity.END
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            row.addView(dateView)
+            row.addView(stepsView)
+            stepsHistoryRows.addView(row)
+        }
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
@@ -254,6 +329,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
+        mainScroll = findViewById(R.id.mainScroll)
+        stepsHistorySection = findViewById(R.id.stepsHistorySection)
         ringerStatus = findViewById(R.id.ringerStatus)
         policyStatus = findViewById(R.id.policyStatus)
         stepsStatus = findViewById(R.id.stepsStatus)
@@ -265,10 +342,35 @@ class MainActivity : AppCompatActivity() {
         pinRingerButton = findViewById(R.id.pinRingerButton)
         pinStepsButton = findViewById(R.id.pinStepsButton)
         pinCompassButton = findViewById(R.id.pinCompassButton)
+        pinFidgetButton = findViewById(R.id.pinFidgetButton)
         refreshButton = findViewById(R.id.refreshButton)
         goalValue = findViewById(R.id.goalValue)
         goalSummary = findViewById(R.id.goalSummary)
         goalSeekBar = findViewById(R.id.goalSeekBar)
+        historySummary = findViewById(R.id.historySummary)
+        historyAverage = findViewById(R.id.historyAverage)
+        historyBest = findViewById(R.id.historyBest)
+        stepsHistoryRows = findViewById(R.id.stepsHistoryRows)
+    }
+
+    private fun handleOpenIntent(intent: Intent?) {
+        if (intent?.getStringExtra(EXTRA_OPEN_SECTION) == SECTION_STEPS_HISTORY ||
+            intent?.action == ACTION_OPEN_STEPS_HISTORY
+        ) {
+            mainScroll.post {
+                mainScroll.smoothScrollTo(0, stepsHistorySection.top)
+            }
+        }
+    }
+
+    private fun formatHistoryDate(dateKey: String): String {
+        val date = runCatching { LocalDate.parse(dateKey) }.getOrElse { return dateKey }
+        val today = LocalDate.now()
+        return when (date) {
+            today -> getString(R.string.history_today)
+            today.minusDays(1) -> getString(R.string.history_yesterday)
+            else -> date.format(HISTORY_DATE_FORMATTER)
+        }
     }
 
     private fun goalToProgress(goalSteps: Int): Int {
@@ -280,10 +382,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val ACTION_OPEN_STEPS_HISTORY = "com.yaksh.nothingwidgets.action.OPEN_STEPS_HISTORY"
+        const val EXTRA_OPEN_SECTION = "com.yaksh.nothingwidgets.extra.OPEN_SECTION"
+        const val SECTION_STEPS_HISTORY = "steps_history"
         private const val REQUEST_ACTIVITY_PERMISSION = 2
         private const val GOAL_MIN = 3_000
         private const val GOAL_MAX = 20_000
         private const val GOAL_STEP = 500
         private const val GOAL_MAX_PROGRESS = (GOAL_MAX - GOAL_MIN) / GOAL_STEP
+        private val HISTORY_DATE_FORMATTER = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
     }
 }

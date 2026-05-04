@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import com.yaksh.nothingwidgets.widget.renderers.CompassWidgetRenderer
+import com.yaksh.nothingwidgets.widget.renderers.FidgetSpinnerWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.RingerWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.StepsWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.WidgetRenderer
@@ -36,6 +37,7 @@ object WidgetRenderCoordinator {
         RingerWidgetRenderer,
         StepsWidgetRenderer,
         CompassWidgetRenderer,
+        FidgetSpinnerWidgetRenderer,
     )
 
     /** Update every widget across all renderer types. */

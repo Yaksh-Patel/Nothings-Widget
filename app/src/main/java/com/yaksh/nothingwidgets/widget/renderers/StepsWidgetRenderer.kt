@@ -86,6 +86,8 @@ object StepsWidgetRenderer : WidgetRenderer {
             context,
             101,
             Intent(context, MainActivity::class.java).apply {
+                action = MainActivity.ACTION_OPEN_STEPS_HISTORY
+                putExtra(MainActivity.EXTRA_OPEN_SECTION, MainActivity.SECTION_STEPS_HISTORY)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

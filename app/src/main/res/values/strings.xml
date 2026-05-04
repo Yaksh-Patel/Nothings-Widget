@@ -10,11 +10,17 @@
     <string name="goal_summary">%1$s steps for today</string>
     <string name="goal_range_low">3,000</string>
     <string name="goal_range_high">20,000</string>
+    <string name="history_title">Step history</string>
+    <string name="history_summary">Last 31 days: %1$s steps</string>
+    <string name="history_average">Daily average: %1$s steps</string>
+    <string name="history_best">Best day: %1$s with %2$s steps</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
 
     <string name="status_title">Live status</string>
     <string name="permissions_title">Permissions</string>
     <string name="pin_title">Pin widgets</string>
-    <string name="pin_body">Ringer is happiest in a 1x1 or 2x2 slot. Steps stretches from 2x2 to 4x2. Compass starts at 1x1 and breathes best in 2x2.</string>
+    <string name="pin_body">Ringer is happiest in a 1x1 or 2x2 slot. Steps stretches from 2x2 to 4x2. Compass starts at 1x1 and breathes best in 2x2. Fidget spinner sits cleanly in a 1x1 slot.</string>
     <string name="footnote_title">Battery note</string>
     <string name="footnote_body">The app keeps one lightweight foreground service alive only when the steps or compass widget is pinned and able to stream live sensor data. The renderer layer is split per widget so adding new toys like a clock or fidget spinner later stays straightforward.</string>
 
@@ -24,6 +30,7 @@
     <string name="action_pin_ringer">Pin ringer widget</string>
     <string name="action_pin_steps">Pin steps widget</string>
     <string name="action_pin_compass">Pin compass widget</string>
+    <string name="action_pin_fidget">Pin fidget spinner</string>
     <string name="pin_fallback_message">Open the home screen picker and add the widget manually.</string>
 
     <string name="permission_policy_body">Notification policy access helps the ringer toggle stay consistent on stricter OEM builds when bouncing between ring and vibrate.</string>
@@ -40,13 +47,16 @@
     <string name="status_compass_missing_sensor">Compass widget cannot run because the device is missing the required sensor stack.</string>
     <string name="status_compass_waiting">Compass widget is ready and waiting for the first heading.</string>
     <string name="status_compass_ready">Compass widget is live at %1$d degrees, %2$s.</string>
-    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d.</string>
+    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, fidget %4$d.</string>
     <string name="status_service_running">Live sensor service should be running right now.</string>
     <string name="status_service_idle">Live sensor service is idle until a steps or compass widget needs it.</string>
 
     <string name="widget_ringer_title">Ringer</string>
     <string name="widget_steps_title">Steps</string>
     <string name="widget_compass_title">Compass</string>
+    <string name="widget_fidget_title">Fidget spinner</string>
+    <string name="widget_fidget_spin_count">%1$s spins</string>
+    <string name="widget_fidget_tap">TAP</string>
 
     <string name="ring_label">RING</string>
     <string name="vibrate_label">VIBRATE</string>

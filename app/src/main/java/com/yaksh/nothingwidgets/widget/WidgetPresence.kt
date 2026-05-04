@@ -28,6 +28,10 @@ object WidgetPresence {
         return mgr.getAppWidgetIds(ComponentName(context, CompassWidgetProvider::class.java))
     }
 
+    fun fidgetIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
+        return mgr.getAppWidgetIds(ComponentName(context, FidgetSpinnerWidgetProvider::class.java))
+    }
+
     fun hasStepsWidgets(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): Boolean =
         stepsIds(context, mgr).isNotEmpty()
 
@@ -41,9 +45,14 @@ object WidgetPresence {
     data class AllIds(
         val ringerIds: IntArray,
         val stepsIds: IntArray,
-        val compassIds: IntArray
+        val compassIds: IntArray,
+        val fidgetIds: IntArray
     ) {
-        fun hasAny(): Boolean = ringerIds.isNotEmpty() || stepsIds.isNotEmpty() || compassIds.isNotEmpty()
+        fun hasAny(): Boolean =
+            ringerIds.isNotEmpty() ||
+                stepsIds.isNotEmpty() ||
+                compassIds.isNotEmpty() ||
+                fidgetIds.isNotEmpty()
     }
 
     fun allIds(context: Context): AllIds {
@@ -51,7 +60,8 @@ object WidgetPresence {
         return AllIds(
             ringerIds = ringerIds(context, mgr),
             stepsIds = stepsIds(context, mgr),
-            compassIds = compassIds(context, mgr)
+            compassIds = compassIds(context, mgr),
+            fidgetIds = fidgetIds(context, mgr)
         )
     }
 }
