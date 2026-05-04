@@ -50,9 +50,15 @@ object CompassWidgetRenderer : WidgetRenderer {
             context.packageName,
             if (expanded) R.layout.widget_compass_expanded else R.layout.widget_compass_compact
         ).apply {
-            // When calibrating, set alpha to 0.4 so the needle looks "pending".
-            // The needle view must have an id of R.id.compassNeedle in both layouts.
-            setFloat(R.id.compassNeedle, "setRotation", degrees.toFloat())
+            // Rotate the dial opposite the device heading so N stays pointed at true north.
+            // The needle stays fixed and represents the top/head of the phone.
+            setFloat(R.id.compassDial, "setRotation", -degrees.toFloat())
+            setFloat(R.id.compassNeedle, "setRotation", 0f)
+            setFloat(
+                R.id.compassDial,
+                "setAlpha",
+                if (isCalibrating) 0.35f else 1.0f
+            )
             setFloat(
                 R.id.compassNeedle,
                 "setAlpha",
