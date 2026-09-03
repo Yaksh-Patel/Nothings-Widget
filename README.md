@@ -33,6 +33,7 @@ sparse. Built for Android 12+.
 | **Calendar** | Your next event. Counts down live in the last hour before it starts. |
 | **Data usage** | Mobile data this month against a cap you set. Wi-Fi shown, never counted. |
 | **Network speed** | Live throughput. The one widget that needs a running service — and pauses when the screen is off. |
+| **Do Not Disturb** | One-tap DND. Always shows the true state; only changing it needs the grant. |
 | **Ringer** | One-tap cycle through ring / vibrate / silent, with the current mode drawn as a live orb. Turns red on silent. |
 | **Steps** | Daily step count against a goal you set in-app, rendered as a dot-matrix progress ring. |
 | **Compass** | Live heading with a drawn dial and needle. |
@@ -59,12 +60,13 @@ widget/
 ├── CalendarWidgetProvider        │
 ├── DataUsageWidgetProvider       │
 ├── SpeedWidgetProvider           │
+├── DndWidgetProvider             │
 ├── CompassWidgetProvider         ├─ one provider per widget type
 ├── StepsWidgetProvider           │
 ├── RingerToggleWidgetProvider    ┘
 ├── WidgetRenderCoordinator       decides what needs redrawing, and when
 ├── WidgetPresence                tracks which widgets are actually pinned
-├── SystemStateObserver           live ringer/volume/battery sync (opt-in)
+├── SystemStateObserver           live ringer/volume/battery/DND sync (opt-in)
 ├── WeatherRefresh                decides when the weather is worth fetching
 ├── SensorServiceController       starts/stops the sensor stream on demand
 └── renderers/
@@ -78,6 +80,7 @@ widget/
     ├── CalendarWidgetRenderer    │
     ├── DataUsageWidgetRenderer   │
     ├── SpeedWidgetRenderer       │
+    ├── DndWidgetRenderer         │
     ├── CompassWidgetRenderer     ├─ one renderer per widget type
     ├── StepsWidgetRenderer       │
     ├── RingerWidgetRenderer      ┘
@@ -88,7 +91,7 @@ data/WidgetPrefs                  SharedPreferences-backed settings
 util/                             CompassMath, AudioController, BatteryReader, TorchController,
                                   StorageReader, WeatherFetcher, LocationReader,
                                   ScreenTimeReader, CalendarReader, DataUsageReader,
-                                  NetworkSpeedSampler, Haptics
+                                  NetworkSpeedSampler, DndController, Haptics
 ```
 
 Two things worth calling out, because they're where the naive version falls over:

@@ -31,6 +31,7 @@
     <string name="action_pin_weather">Pin weather widget</string>
     <string name="action_pin_screen_time">Pin screen time widget</string>
     <string name="action_pin_calendar">Pin calendar widget</string>
+    <string name="action_pin_dnd">Pin Do Not Disturb widget</string>
     <string name="action_pin_data">Pin data usage widget</string>
     <string name="action_pin_speed">Pin network speed widget</string>
     <string name="pin_fallback_message">Open the home screen picker and add the widget manually.</string>
@@ -49,7 +50,7 @@
     <string name="status_compass_missing_sensor">Compass widget cannot run because the device is missing the required sensor stack.</string>
     <string name="status_compass_waiting">Compass widget is ready and waiting for the first heading.</string>
     <string name="status_compass_ready">Compass widget is live at %1$d degrees, %2$s.</string>
-    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d, weather %8$d, screen time %9$d, calendar %10$d, data %11$d, speed %12$d.</string>
+    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d, weather %8$d, screen time %9$d, calendar %10$d, data %11$d, speed %12$d, DND %13$d.</string>
     <string name="status_service_running">Live sensor service should be running right now.</string>
     <string name="status_service_idle">Live sensor service is idle until a steps or compass widget needs it.</string>
 
@@ -93,6 +94,13 @@
     <string name="widget_weather_description">Current conditions, keyless</string>
     <string name="widget_screen_time_description">Time on screen against a budget</string>
     <string name="widget_calendar_description">Your next event</string>
+
+    <string name="widget_dnd_description">Do Not Disturb, one tap</string>
+    <string name="widget_dnd_off">Off</string>
+    <string name="widget_dnd_priority">Priority</string>
+    <string name="widget_dnd_alarms">Alarms only</string>
+    <string name="widget_dnd_silence">Total silence</string>
+    <string name="widget_dnd_no_access">Needs access</string>
 
     <string name="widget_data_description">Mobile data this month</string>
     <string name="widget_data_mobile">Mobile</string>
@@ -192,7 +200,7 @@
 
     <!-- Live ringer sync -->
     <string name="live_sync_title">Live sync</string>
-    <string name="live_sync_body">Keeps the ringer, battery and torch widgets correct the moment something changes — the volume keys, Do Not Disturb, plugging in a charger, the Quick Settings torch tile. Android only delivers those changes to a running process, so this keeps the background service alive while one of those widgets is pinned. Off by default; without it the ringer and torch update when you tap them and the battery every half hour.</string>
+    <string name="live_sync_body">Keeps the ringer, battery, torch and Do Not Disturb widgets correct the moment something changes — the volume keys, the DND tile, plugging in a charger, the Quick Settings torch tile. Android only delivers those changes to a running process, so this keeps the background service alive while one of those widgets is pinned. Off by default; without it those widgets update when you tap them, and the battery every half hour.</string>
     <string name="action_live_sync_enable">Turn on live sync</string>
     <string name="action_live_sync_disable">Turn off live sync</string>
     <string name="status_live_sync_on">Live sync is on. Ringer, battery and torch follow the phone.</string>

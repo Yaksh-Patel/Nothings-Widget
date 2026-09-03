@@ -624,6 +624,18 @@
                 android:textColor="@color/text_primary" />
 
             <Button
+                android:id="@+id/pinDndButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_action_button_secondary"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_pin_dnd"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary" />
+
+            <Button
                 android:id="@+id/pinDataButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

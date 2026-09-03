@@ -11,7 +11,8 @@ Written 2026-09-02. Baseline commit `2a77cff` + uncommitted working tree.
 > **Tier 2 #7 (Weather)** — [§14](#14-tier-2-7-weather). **Tier 2 #8 (Screen Time)** —
 > [§15](#15-tier-2-8-screen-time). **Tier 2 #9 (Calendar)** — [§16](#16-tier-2-9-calendar).
 > **Tier 2 (Data usage + Network speed)** — [§17](#17-tier-2-data-usage-and-network-speed).
-> Media Player dropped at your request. Remaining: DND toggle.
+> **Tier 2 (DND)** — [§18](#18-tier-2-do-not-disturb). Media Player dropped at your request.
+> **Tier 2 is complete.**
 
 ---
 
@@ -1085,3 +1086,57 @@ Release APK 191,804 B.
   needs a ring buffer and a redraw per sample.
 - **A real speed test.** Deliberately not built: measuring bandwidth means downloading on a
   timer, which spends the user's data to tell them how fast it was spent.
+
+
+---
+
+## 18. Tier 2: Do Not Disturb
+
+The cheapest widget in the tier, because the notification-policy grant already exists for
+the ringer. Anyone who set that up gets this for free.
+
+### Read is open, write is gated
+
+An unusual split, and the design leans on it: `getCurrentInterruptionFilter` needs no
+permission at all, while `setInterruptionFilter` needs policy access. So the widget can
+**always show the true state** even when it cannot change it — it dims the glyph to say so
+and routes a tap to the Settings page that grants access, rather than failing silently or
+showing a placeholder.
+
+### Four states, one of them reachable
+
+`ALL` is off; `PRIORITY`, `ALARMS_ONLY` and `TOTAL_SILENCE` are all "on" but mean very
+different things. The widget recognises all four and names them, but **only ever sets
+PRIORITY** — the mode Quick Settings uses, and the only one that respects the exceptions
+the user has already configured. Silently escalating someone to "no alarms" from a
+home-screen tap would be hostile.
+
+Naming them in the label is also why this widget needs no colour rule: the distinction red
+would have blurred is carried in words instead.
+
+### On inverts, it does not go red
+
+Following the torch rather than the ringer. Red is for states the user did not choose and
+might not want; DND is deliberate, so "active" is the honest reading.
+
+`ACTION_INTERRUPTION_FILTER_CHANGED` joins the ringer, volume and battery broadcasts in
+`SystemStateObserver`, so with live sync on the widget follows the Quick Settings DND tile.
+
+### Verified on device
+Pixel 9 emulator, Android 17 (API 37):
+
+- Without policy access: dimmed glyph, and a tap opens
+  `Settings$ZenAccessSettingsActivity` — confirmed from the resumed activity.
+- Widget pins at 1×1 and reads the live filter (`zen_mode 0` → "Off").
+- With access granted, tapping drove `zen_mode` 0 → 1 → 0, the orb inverted to the filled
+  state with the dark glyph, and the system's own DND indicator appeared in the status bar.
+
+Granting policy access over adb turned out to need a reboot: `settings put secure
+enabled_notification_policy_access_packages` updates what the Settings list shows
+("Nothing Widgets — Allowed") but `NotificationManagerService` caches its own copy at boot,
+so `isNotificationPolicyAccessGranted` kept returning false in-process until restart.
+
+### Not done
+- **Choosing the mode.** A long-press or a 2×2 segmented control could offer alarms-only
+  and total silence, for people who want them deliberately.
+- **Scheduled DND.** The platform already does this properly; a widget would only duplicate it.

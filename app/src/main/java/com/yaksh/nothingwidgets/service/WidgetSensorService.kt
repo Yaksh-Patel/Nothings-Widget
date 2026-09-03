@@ -29,6 +29,7 @@ import com.yaksh.nothingwidgets.util.NetworkSpeedSampler
 import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
+import com.yaksh.nothingwidgets.widget.DndWidgetProvider
 import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
 import com.yaksh.nothingwidgets.widget.SpeedWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController

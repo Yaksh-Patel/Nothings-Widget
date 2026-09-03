@@ -43,6 +43,13 @@ object WidgetPresence {
         return mgr.getAppWidgetIds(ComponentName(context, TorchWidgetProvider::class.java))
     }
 
+    fun dndIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
+        return mgr.getAppWidgetIds(ComponentName(context, DndWidgetProvider::class.java))
+    }
+
+    fun hasDndWidgets(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): Boolean =
+        dndIds(context, mgr).isNotEmpty()
+
     fun dataUsageIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
         return mgr.getAppWidgetIds(ComponentName(context, DataUsageWidgetProvider::class.java))
     }
@@ -101,7 +108,8 @@ object WidgetPresence {
         val screenTimeIds: IntArray,
         val calendarIds: IntArray,
         val dataUsageIds: IntArray,
-        val speedIds: IntArray
+        val speedIds: IntArray,
+        val dndIds: IntArray
     )
 
     fun allIds(context: Context): AllIds {
@@ -118,7 +126,8 @@ object WidgetPresence {
             screenTimeIds = screenTimeIds(context, mgr),
             calendarIds = calendarIds(context, mgr),
             dataUsageIds = dataUsageIds(context, mgr),
-            speedIds = speedIds(context, mgr)
+            speedIds = speedIds(context, mgr),
+            dndIds = dndIds(context, mgr)
         )
     }
 }

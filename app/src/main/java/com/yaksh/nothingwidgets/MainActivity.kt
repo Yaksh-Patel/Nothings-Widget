@@ -31,6 +31,7 @@ import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
 import com.yaksh.nothingwidgets.widget.CalendarWidgetProvider
 import com.yaksh.nothingwidgets.widget.DataUsageWidgetProvider
+import com.yaksh.nothingwidgets.widget.DndWidgetProvider
 import com.yaksh.nothingwidgets.widget.SpeedWidgetProvider
 import com.yaksh.nothingwidgets.widget.ClockWidgetProvider
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
@@ -75,6 +76,7 @@ class MainActivity : Activity() {
     private lateinit var calendarPermissionButton: Button
     private lateinit var pinCalendarButton: Button
     private lateinit var pinDataButton: Button
+    private lateinit var pinDndButton: Button
     private lateinit var pinSpeedButton: Button
     private lateinit var locationPermissionButton: Button
     private lateinit var refreshButton: Button
@@ -213,6 +215,11 @@ class MainActivity : Activity() {
             requestPin(SpeedWidgetProvider::class.java)
         }
 
+        pinDndButton.setOnClickListener {
+            tap(it)
+            requestPin(DndWidgetProvider::class.java)
+        }
+
         refreshButton.setOnClickListener {
             tap(it)
             WidgetRenderCoordinator.updateAll(this)
@@ -314,7 +321,8 @@ class MainActivity : Activity() {
             allIds.screenTimeIds.size,
             allIds.calendarIds.size,
             allIds.dataUsageIds.size,
-            allIds.speedIds.size
+            allIds.speedIds.size,
+            allIds.dndIds.size
         )
 
         serviceStatus.text = if (SensorServiceController.shouldRun(this)) {
@@ -556,6 +564,7 @@ class MainActivity : Activity() {
         calendarPermissionButton = findViewById(R.id.calendarPermissionButton)
         pinCalendarButton = findViewById(R.id.pinCalendarButton)
         pinDataButton = findViewById(R.id.pinDataButton)
+        pinDndButton = findViewById(R.id.pinDndButton)
         pinSpeedButton = findViewById(R.id.pinSpeedButton)
         locationPermissionButton = findViewById(R.id.locationPermissionButton)
         refreshButton = findViewById(R.id.refreshButton)

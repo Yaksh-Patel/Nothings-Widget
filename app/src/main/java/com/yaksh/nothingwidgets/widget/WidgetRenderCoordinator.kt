@@ -6,6 +6,7 @@ import android.content.Context
 import com.yaksh.nothingwidgets.widget.renderers.BatteryWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.CalendarWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.DataUsageWidgetRenderer
+import com.yaksh.nothingwidgets.widget.renderers.DndWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.ClockWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.CompassWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.RingerWidgetRenderer
@@ -54,6 +55,7 @@ object WidgetRenderCoordinator {
         CalendarWidgetRenderer,
         DataUsageWidgetRenderer,
         SpeedWidgetRenderer,
+        DndWidgetRenderer,
     )
 
     /** Update every widget across all renderer types. */
