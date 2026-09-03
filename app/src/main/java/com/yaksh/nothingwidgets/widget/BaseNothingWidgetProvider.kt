@@ -45,7 +45,7 @@ abstract class BaseNothingWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle
     ) {
+        // No sync() here: a resize changes the layout, never whether the service is needed.
         WidgetRenderCoordinator.updateProvider(context, javaClass, intArrayOf(appWidgetId))
-        SensorServiceController.sync(context)
     }
 }

@@ -7,7 +7,8 @@ Written 2026-09-02. Baseline commit `2a77cff` + uncommitted working tree.
 >
 > **Tier 1 #2 (Clock)** — [§9](#9-tier-1-2-clock). **Tier 1 #3 (Battery)** — [§10](#10-tier-1-3-battery).
 > **Tier 1 #4 (Torch)** — [§11](#11-tier-1-4-torch). **Tier 1 #5 (Storage)** — [§12](#12-tier-1-5-storage).
-> **Tier 1 is complete.** Next: Tier 2, starting with Weather.
+> **Tier 1 is complete**, and the toolchain is current — [§13](#13-toolchain-and-edge-to-edge).
+> Next: Tier 2, starting with Weather.
 
 ---
 
@@ -408,8 +409,6 @@ a real device; the RemoteViews it produces was accepted by `AppWidgetService`
 ~15 MB budget), but that is not the same as seeing it drawn.
 
 ### Still open
-- `targetSdk` is 35; Android 16 is 36 and 17 is 37. Bumping needs an AGP 8.2 → 8.9+ and
-  Gradle upgrade, so it belongs in its own change rather than buried in this one.
 - Device matrix beyond the Pixel 9 emulator: fold, One UI's 4×5 grid, `sw600dp` tablet.
 - Steps widget on real hardware (see above).
 - The compass pushed a widget update every ~250 ms on the emulator — that is
@@ -689,3 +688,78 @@ Pixel 9 emulator, Android 17 (API 37):
   it in Tier 2 alongside Screen Time — and they would share the grant.
 - **SD card / external volumes.** `StorageManager.getStorageVolumes()` would allow a
   per-volume face.
+
+
+---
+
+## 13. Toolchain and edge-to-edge
+
+Done before starting Tier 2, because it changes how every screen lays out and is cheaper to
+absorb now than after another six widgets.
+
+| | Before | After |
+|---|---|---|
+| AGP | 8.2.0 | 8.13.2 |
+| Kotlin | 1.9.20 | 2.2.21 |
+| Gradle | 8.6 | 8.14.5 |
+| compileSdk / targetSdk | 35 | 36 |
+
+AGP 9.4.0 is out and stable, but it is a major version with DSL breakage. The goal here was
+to stop shipping in compatibility mode, not to migrate build logic, so this stops at the top
+of the 8.x line. Kotlin had to move regardless — KGP 1.9.20 does not run on the Gradle
+version AGP 8.13 requires. `kotlinOptions` was migrated to the `compilerOptions` DSL, which
+KGP 2.x deprecates it in favour of.
+
+Build and lint are now warning-free apart from two long-standing benign items (a deliberate
+`commit()` on a background thread, and a plural-vs-string nit on the compass degrees
+format).
+
+### The part that actually mattered
+
+**targetSdk 36 makes edge-to-edge mandatory.** The activity draws behind the status and
+navigation bars whether it opts in or not, and `android:statusBarColor` stops applying.
+
+This app had never handled window insets — visible in every screenshot taken during Tier 1,
+where the system clock overlapped the app's own text. It was a pre-existing bug that
+targetSdk 36 turns from cosmetic into unavoidable. `MainActivity` now consumes
+`systemBars() | displayCutout()` and applies them as padding on the scroll container, so a
+dense settings screen stays readable and the black window background fills the bar areas.
+
+The widgets themselves are unaffected — they are laid out by the launcher, not by this
+activity.
+
+### And a crash the upgrade flushed out
+
+Installing on a clean device produced this, repeatedly, for several providers:
+
+    ForegroundServiceStartNotAllowedException: startForegroundService() not allowed
+        at SensorServiceController.sync
+        at BaseNothingWidgetProvider.onUpdate
+
+`sync()` called `startForegroundService()` unconditionally, including from a widget
+provider's `onUpdate` — which the launcher fires on its own schedule, notably the
+30-minute period the battery and storage widgets now declare. Android 12+ forbids starting
+a foreground service from the background, so that call throws, and an uncaught throw in a
+receiver kills the app.
+
+This was **not caused by the targetSdk bump** — it has been latent since minSdk 31. It
+stayed hidden because the starts happened to land inside temporary allowlist windows: the
+20-second grant after `MY_PACKAGE_REPLACED`, or recent user interaction. Every test run so
+far had reinstalled the app moments earlier, which is precisely the case that is exempt. A
+clean install with no prior interaction is what exposed it.
+
+The start is now allowed to fail, which is the correct behaviour rather than a
+papering-over: every widget renders from cached state and none of them need the service in
+order to draw. It starts for real on the next foreground or user-initiated event — opening
+the app, or tapping a widget. `onAppWidgetOptionsChanged` no longer calls `sync()` at all,
+since a resize can never change whether the service is needed.
+
+Verified by uninstalling, installing clean, and broadcasting `APPWIDGET_UPDATE` to all
+seven providers from the background: zero crashes.
+
+### Still open
+- Device matrix beyond the Pixel 9 emulator: fold, One UI's 4×5 grid, `sw600dp` tablet.
+- Steps widget on real hardware (no step counter on the emulator).
+- Torch drift correction from an external change (no QS flashlight tile on the emulator).
+- The compass pushed a widget update every ~250 ms on the emulator — its throttle working
+  against sensor noise. Worth measuring on a real Pixel 9.

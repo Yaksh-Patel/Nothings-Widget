@@ -1,6 +1,7 @@
 package com.yaksh.nothingwidgets.widget
 
 import android.Manifest
+import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,12 +16,37 @@ import com.yaksh.nothingwidgets.service.WidgetSensorService
  */
 object SensorServiceController {
 
-    /** Start or stop the sensor service based on current widget presence + permission state. */
+    /**
+     * Start or stop the sensor service based on current widget presence + permission state.
+     *
+     * The start is allowed to fail. Android 12+ forbids launching a foreground service from
+     * the background, and a widget `onUpdate` — which the launcher fires on its own
+     * schedule, including the 30-minute period the battery and storage widgets declare — is
+     * exactly that. This used to crash the app outright:
+     *
+     *     ForegroundServiceStartNotAllowedException: startForegroundService() not allowed
+     *         at SensorServiceController.sync
+     *         at BaseNothingWidgetProvider.onUpdate
+     *
+     * It was latent for a long time because the earlier starts happened to land inside
+     * temporary allowlist windows (the 20 s one granted after MY_PACKAGE_REPLACED, or
+     * recent user interaction) and only showed up on a clean install.
+     *
+     * Swallowing it is the right behaviour rather than a papering-over: every widget renders
+     * from cached state and none of them *need* the service to draw. It gets started for
+     * real the next time the app is opened or a widget is tapped, both of which are
+     * foreground or user-initiated and therefore permitted.
+     */
     fun sync(context: Context) {
         val serviceIntent = Intent(context, WidgetSensorService::class.java)
         if (shouldRun(context)) {
-            context.startForegroundService(serviceIntent)
+            try {
+                context.startForegroundService(serviceIntent)
+            } catch (_: ForegroundServiceStartNotAllowedException) {
+                // Background start refused. Widgets still render; see above.
+            }
         } else {
+            // Stopping is always permitted, background or not.
             context.stopService(serviceIntent)
         }
     }

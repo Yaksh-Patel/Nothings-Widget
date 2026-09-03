@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.SeekBar
 import android.widget.TextView
@@ -67,6 +68,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        applyWindowInsets()
         bindViews()
         configureGoalControls()
 
@@ -151,6 +153,25 @@ class MainActivity : Activity() {
         SensorServiceController.sync(this)
         WidgetRenderCoordinator.updateAll(this)
         updateStatus()
+    }
+
+    /**
+     * targetSdk 36 makes edge-to-edge mandatory: the activity draws behind the status and
+     * navigation bars whether it asks to or not, and `android:statusBarColor` no longer
+     * applies. Without this the content sat under the clock and the gesture bar.
+     *
+     * Padding the scroll container (rather than letting content run under the bars) keeps a
+     * dense settings screen readable, and the black window background fills the bar areas.
+     */
+    private fun applyWindowInsets() {
+        val root = findViewById<View>(R.id.rootScroll)
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsets.CONSUMED
+        }
     }
 
     private fun updateStatus() {

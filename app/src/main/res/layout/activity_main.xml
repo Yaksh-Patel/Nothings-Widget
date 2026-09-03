@@ -5,6 +5,7 @@
     body is 15sp primary, hero numerals are monospace. Two weights only.
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
