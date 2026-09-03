@@ -42,6 +42,8 @@ object CalendarWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = CalendarWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_calendar_name
+
     /** Above this, a countdown reads as noise rather than urgency. */
     private val COUNTDOWN_WINDOW_MILLIS = TimeUnit.HOURS.toMillis(1)
 

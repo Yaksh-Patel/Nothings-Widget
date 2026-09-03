@@ -32,6 +32,8 @@ object DndWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = DndWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_dnd_name
+
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         val state = DndController.snapshot(context)
 

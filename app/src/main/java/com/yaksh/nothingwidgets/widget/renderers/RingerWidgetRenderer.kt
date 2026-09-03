@@ -19,6 +19,8 @@ object RingerWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = RingerToggleWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_ringer_name
+
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         // Always read a fresh snapshot — the mode can change from the hardware keys,
         // from DND, or from another app, none of which route through this widget.

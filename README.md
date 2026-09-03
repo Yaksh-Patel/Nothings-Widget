@@ -64,7 +64,7 @@ widget/
 ├── CompassWidgetProvider         ├─ one provider per widget type
 ├── StepsWidgetProvider           │
 ├── RingerToggleWidgetProvider    ┘
-├── WidgetRenderCoordinator       decides what needs redrawing, and when
+├── WidgetRenderCoordinator       the widget catalog; decides what needs redrawing
 ├── WidgetPresence                tracks which widgets are actually pinned
 ├── SystemStateObserver           live ringer/volume/battery/DND sync (opt-in)
 ├── WeatherRefresh                decides when the weather is worth fetching
@@ -93,6 +93,12 @@ util/                             CompassMath, AudioController, BatteryReader, T
                                   ScreenTimeReader, CalendarReader, DataUsageReader,
                                   NetworkSpeedSampler, DndController, Haptics
 ```
+
+**Adding a widget is one place.** `WidgetRenderCoordinator.catalog` is the single list of
+what exists — rendering, the in-app pin list, and the pinned-widget summary are all derived
+from it. Each renderer supplies its own name and whether the hardware can support it, so a
+new widget needs a renderer, a manifest receiver and a name string, and no edits to the
+settings screen at all.
 
 Two things worth calling out, because they're where the naive version falls over:
 

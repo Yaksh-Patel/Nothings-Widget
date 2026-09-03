@@ -20,6 +20,13 @@ object StepsWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = StepsWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_steps_name
+
+    /** A phone with no step counter can only ever show a dash. */
+    override fun isAvailable(context: Context): Boolean =
+        context.getSystemService(SensorManager::class.java)
+            ?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
+
     /** Nominal side, in dp, of the dot ring drawn for each size bucket. */
     private const val RING_SIDE_DP = 120
 

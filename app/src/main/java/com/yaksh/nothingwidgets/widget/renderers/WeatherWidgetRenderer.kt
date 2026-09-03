@@ -37,6 +37,8 @@ object WeatherWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = WeatherWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_weather_name
+
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         val granted = LocationReader.hasPermission(context)
         val snapshot = WidgetPrefs.currentWeather(context)

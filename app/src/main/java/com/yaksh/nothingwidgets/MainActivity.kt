@@ -17,6 +17,7 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -49,35 +50,14 @@ import java.text.NumberFormat
 class MainActivity : Activity() {
 
     private lateinit var ringerStatus: TextView
-    private lateinit var policyStatus: TextView
-    private lateinit var liveSyncStatus: TextView
-    private lateinit var notificationStatus: TextView
-    private lateinit var locationStatus: TextView
-    private lateinit var usageStatus: TextView
-    private lateinit var calendarStatus: TextView
-    private lateinit var stepsStatus: TextView
-    private lateinit var compassStatus: TextView
-    private lateinit var widgetStatus: TextView
-    private lateinit var serviceStatus: TextView
+    private lateinit var statusBody: TextView
+    private lateinit var pinList: LinearLayout
     private lateinit var notificationPolicyButton: Button
     private lateinit var activityPermissionButton: Button
     private lateinit var notificationPermissionButton: Button
     private lateinit var liveSyncButton: Button
-    private lateinit var pinRingerButton: Button
-    private lateinit var pinStepsButton: Button
-    private lateinit var pinCompassButton: Button
-    private lateinit var pinClockButton: Button
-    private lateinit var pinBatteryButton: Button
-    private lateinit var pinTorchButton: Button
-    private lateinit var pinStorageButton: Button
-    private lateinit var pinWeatherButton: Button
-    private lateinit var pinScreenTimeButton: Button
     private lateinit var usageAccessButton: Button
     private lateinit var calendarPermissionButton: Button
-    private lateinit var pinCalendarButton: Button
-    private lateinit var pinDataButton: Button
-    private lateinit var pinDndButton: Button
-    private lateinit var pinSpeedButton: Button
     private lateinit var locationPermissionButton: Button
     private lateinit var refreshButton: Button
     private lateinit var goalValue: TextView
@@ -133,46 +113,6 @@ class MainActivity : Activity() {
             updateStatus()
         }
 
-        pinRingerButton.setOnClickListener {
-            tap(it)
-            requestPin(RingerToggleWidgetProvider::class.java)
-        }
-
-        pinStepsButton.setOnClickListener {
-            tap(it)
-            requestPin(StepsWidgetProvider::class.java)
-        }
-
-        pinCompassButton.setOnClickListener {
-            tap(it)
-            requestPin(CompassWidgetProvider::class.java)
-        }
-
-        pinClockButton.setOnClickListener {
-            tap(it)
-            requestPin(ClockWidgetProvider::class.java)
-        }
-
-        pinBatteryButton.setOnClickListener {
-            tap(it)
-            requestPin(BatteryWidgetProvider::class.java)
-        }
-
-        pinTorchButton.setOnClickListener {
-            tap(it)
-            requestPin(TorchWidgetProvider::class.java)
-        }
-
-        pinStorageButton.setOnClickListener {
-            tap(it)
-            requestPin(StorageWidgetProvider::class.java)
-        }
-
-        pinWeatherButton.setOnClickListener {
-            tap(it)
-            requestPin(WeatherWidgetProvider::class.java)
-        }
-
         locationPermissionButton.setOnClickListener {
             tap(it)
             requestPermissions(
@@ -181,20 +121,10 @@ class MainActivity : Activity() {
             )
         }
 
-        pinScreenTimeButton.setOnClickListener {
-            tap(it)
-            requestPin(ScreenTimeWidgetProvider::class.java)
-        }
-
         usageAccessButton.setOnClickListener {
             tap(it)
             // Usage access has no runtime dialog; the user grants it in Settings.
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-        }
-
-        pinCalendarButton.setOnClickListener {
-            tap(it)
-            requestPin(CalendarWidgetProvider::class.java)
         }
 
         calendarPermissionButton.setOnClickListener {
@@ -203,21 +133,6 @@ class MainActivity : Activity() {
                 arrayOf(Manifest.permission.READ_CALENDAR),
                 REQUEST_CALENDAR_PERMISSION
             )
-        }
-
-        pinDataButton.setOnClickListener {
-            tap(it)
-            requestPin(DataUsageWidgetProvider::class.java)
-        }
-
-        pinSpeedButton.setOnClickListener {
-            tap(it)
-            requestPin(SpeedWidgetProvider::class.java)
-        }
-
-        pinDndButton.setOnClickListener {
-            tap(it)
-            requestPin(DndWidgetProvider::class.java)
         }
 
         refreshButton.setOnClickListener {
@@ -266,12 +181,21 @@ class MainActivity : Activity() {
         val ringState = AudioController.snapshot(this)
         val stepSnapshot = WidgetPrefs.currentSteps(this)
         val compassSnapshot = WidgetPrefs.currentCompass(this)
+        val numberFormatter = NumberFormat.getIntegerInstance()
 
         val policyGranted = notificationManager.isNotificationPolicyAccessGranted
         val activityGranted = SensorServiceController.isActivityRecognitionGranted(this)
         val hasStepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
         val hasCompassSensor = SensorServiceController.hasCompassSupport(this)
-        val numberFormatter = NumberFormat.getIntegerInstance()
+        val liveSyncOn = WidgetPrefs.isLiveSyncEnabled(this)
+        val calendarGranted = CalendarReader.hasPermission(this)
+        val usageGranted = ScreenTimeReader.hasUsageAccess(this)
+        val locationGranted = LocationReader.hasPermission(this)
+        // POST_NOTIFICATIONS only exists from API 33. Below that, notifications are on by
+        // default and there is nothing to ask for.
+        val notificationsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
 
         ringerStatus.text = when (ringState.mode) {
             RingerMode.SILENT -> getString(R.string.status_ringer_silent)
@@ -279,109 +203,103 @@ class MainActivity : Activity() {
             RingerMode.NORMAL -> getString(R.string.status_ringer_ring, ringState.volume)
         }
 
-        policyStatus.text = if (policyGranted) {
-            getString(R.string.status_policy_ready)
-        } else {
-            getString(R.string.status_policy_needed)
-        }
-
-        stepsStatus.text = when {
-            !hasStepSensor -> getString(R.string.status_steps_missing_sensor)
-            !activityGranted -> getString(R.string.status_steps_permission_needed)
-            stepSnapshot.updatedAt == 0L -> getString(R.string.status_steps_waiting)
-            else -> getString(
-                R.string.status_steps_ready,
-                numberFormatter.format(stepSnapshot.todaySteps),
-                numberFormatter.format(stepSnapshot.goalSteps)
+        // One TextView of newline-separated lines rather than a view per line: the list
+        // grows with every widget, and a view each is what pushed this screen past the
+        // point where inflating it was free.
+        statusBody.text = buildList {
+            add(if (policyGranted) getString(R.string.status_policy_ready)
+                else getString(R.string.status_policy_needed))
+            add(if (liveSyncOn) getString(R.string.status_live_sync_on)
+                else getString(R.string.status_live_sync_off))
+            add(if (calendarGranted) getString(R.string.status_calendar_ready)
+                else getString(R.string.status_calendar_needed))
+            add(if (usageGranted) getString(R.string.status_usage_ready)
+                else getString(R.string.status_usage_needed))
+            add(if (locationGranted) getString(R.string.status_location_ready)
+                else getString(R.string.status_location_needed))
+            add(if (notificationsGranted) getString(R.string.status_notifications_ready)
+                else getString(R.string.status_notifications_needed))
+            add(
+                when {
+                    !hasStepSensor -> getString(R.string.status_steps_missing_sensor)
+                    !activityGranted -> getString(R.string.status_steps_permission_needed)
+                    stepSnapshot.updatedAt == 0L -> getString(R.string.status_steps_waiting)
+                    else -> getString(
+                        R.string.status_steps_ready,
+                        numberFormatter.format(stepSnapshot.todaySteps),
+                        numberFormatter.format(stepSnapshot.goalSteps)
+                    )
+                }
             )
-        }
-
-        compassStatus.text = when {
-            !hasCompassSensor -> getString(R.string.status_compass_missing_sensor)
-            compassSnapshot.updatedAt == 0L -> getString(R.string.status_compass_waiting)
-            else -> getString(
-                R.string.status_compass_ready,
-                compassSnapshot.degrees,
-                compassSnapshot.cardinal
+            add(
+                when {
+                    !hasCompassSensor -> getString(R.string.status_compass_missing_sensor)
+                    compassSnapshot.updatedAt == 0L -> getString(R.string.status_compass_waiting)
+                    else -> getString(
+                        R.string.status_compass_ready,
+                        compassSnapshot.degrees,
+                        compassSnapshot.cardinal
+                    )
+                }
             )
-        }
+            add(pinnedSummary())
+            add(if (SensorServiceController.shouldRun(this@MainActivity)) {
+                getString(R.string.status_service_running)
+            } else {
+                getString(R.string.status_service_idle)
+            })
+        }.joinToString("\n")
 
-        // FIX (perf): Single AppWidgetManager binder call via allIds() instead of three.
-        val allIds = WidgetPresence.allIds(this)
-        widgetStatus.text = getString(
-            R.string.status_widgets_live,
-            allIds.ringerIds.size,
-            allIds.stepsIds.size,
-            allIds.compassIds.size,
-            allIds.clockIds.size,
-            allIds.batteryIds.size,
-            allIds.torchIds.size,
-            allIds.storageIds.size,
-            allIds.weatherIds.size,
-            allIds.screenTimeIds.size,
-            allIds.calendarIds.size,
-            allIds.dataUsageIds.size,
-            allIds.speedIds.size,
-            allIds.dndIds.size
-        )
-
-        serviceStatus.text = if (SensorServiceController.shouldRun(this)) {
-            getString(R.string.status_service_running)
-        } else {
-            getString(R.string.status_service_idle)
-        }
-
-        val liveSyncOn = WidgetPrefs.isLiveSyncEnabled(this)
-        liveSyncStatus.text = if (liveSyncOn) {
-            getString(R.string.status_live_sync_on)
-        } else {
-            getString(R.string.status_live_sync_off)
-        }
         liveSyncButton.setText(
             if (liveSyncOn) R.string.action_live_sync_disable else R.string.action_live_sync_enable
         )
 
-        // POST_NOTIFICATIONS only exists from API 33. Below that, notifications are on
-        // by default and there is nothing to ask for.
-        val calendarGranted = CalendarReader.hasPermission(this)
-        calendarStatus.text = if (calendarGranted) {
-            getString(R.string.status_calendar_ready)
-        } else {
-            getString(R.string.status_calendar_needed)
-        }
         calendarPermissionButton.isEnabled = !calendarGranted
-
-        val usageGranted = ScreenTimeReader.hasUsageAccess(this)
-        usageStatus.text = if (usageGranted) {
-            getString(R.string.status_usage_ready)
-        } else {
-            getString(R.string.status_usage_needed)
-        }
         usageAccessButton.isEnabled = !usageGranted
-
-        val locationGranted = LocationReader.hasPermission(this)
-        locationStatus.text = if (locationGranted) {
-            getString(R.string.status_location_ready)
-        } else {
-            getString(R.string.status_location_needed)
-        }
         locationPermissionButton.isEnabled = !locationGranted
-
-        val notificationsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-        notificationStatus.text = if (notificationsGranted) {
-            getString(R.string.status_notifications_ready)
-        } else {
-            getString(R.string.status_notifications_needed)
-        }
-
         notificationPermissionButton.isEnabled = !notificationsGranted
         notificationPolicyButton.isEnabled = !policyGranted
         activityPermissionButton.isEnabled = hasStepSensor && !activityGranted
-        pinStepsButton.isEnabled = hasStepSensor
-        pinCompassButton.isEnabled = hasCompassSensor
-        pinTorchButton.isEnabled = TorchController.hasTorch(this)
+
+        refreshPinList()
+    }
+
+    /**
+     * "Pinned: ringer 2, clock 1" — only the types actually on a home screen. Listing all
+     * thirteen with a zero beside most of them was noise, and grew with every widget.
+     */
+    private fun pinnedSummary(): String {
+        val appWidgetManager = getSystemService(AppWidgetManager::class.java)
+        val pinned = WidgetRenderCoordinator.catalog.mapNotNull { renderer ->
+            val count = renderer.widgetIds(this, appWidgetManager).size
+            if (count == 0) null else "${getString(renderer.nameRes)} $count"
+        }
+        return if (pinned.isEmpty()) {
+            getString(R.string.status_widgets_none)
+        } else {
+            getString(R.string.status_widgets_live, pinned.joinToString(", "))
+        }
+    }
+
+    /**
+     * Builds the pin list from [WidgetRenderCoordinator.catalog], so adding a widget needs
+     * no change to this screen at all. Rows for hardware the phone lacks are disabled
+     * rather than hidden — "your phone has no flash" is more useful than a missing entry.
+     */
+    private fun refreshPinList() {
+        val inflater = layoutInflater
+        WidgetRenderCoordinator.catalog.forEachIndexed { index, renderer ->
+            val row = pinList.getChildAt(index) as? Button
+                ?: (inflater.inflate(R.layout.row_pin_widget, pinList, false) as Button)
+                    .also { pinList.addView(it) }
+
+            row.text = getString(R.string.action_pin_format, getString(renderer.nameRes))
+            row.isEnabled = renderer.isAvailable(this)
+            row.setOnClickListener {
+                tap(it)
+                requestPin(renderer.providerClass)
+            }
+        }
     }
 
     private fun requestPin(providerClass: Class<out AppWidgetProvider>) {
@@ -537,35 +455,14 @@ class MainActivity : Activity() {
 
     private fun bindViews() {
         ringerStatus = findViewById(R.id.ringerStatus)
-        policyStatus = findViewById(R.id.policyStatus)
-        liveSyncStatus = findViewById(R.id.liveSyncStatus)
-        notificationStatus = findViewById(R.id.notificationStatus)
-        locationStatus = findViewById(R.id.locationStatus)
-        usageStatus = findViewById(R.id.usageStatus)
-        calendarStatus = findViewById(R.id.calendarStatus)
-        stepsStatus = findViewById(R.id.stepsStatus)
-        compassStatus = findViewById(R.id.compassStatus)
-        widgetStatus = findViewById(R.id.widgetStatus)
-        serviceStatus = findViewById(R.id.serviceStatus)
+        statusBody = findViewById(R.id.statusBody)
+        pinList = findViewById(R.id.pinList)
         notificationPolicyButton = findViewById(R.id.notificationPolicyButton)
         activityPermissionButton = findViewById(R.id.activityPermissionButton)
         notificationPermissionButton = findViewById(R.id.notificationPermissionButton)
         liveSyncButton = findViewById(R.id.liveSyncButton)
-        pinRingerButton = findViewById(R.id.pinRingerButton)
-        pinStepsButton = findViewById(R.id.pinStepsButton)
-        pinCompassButton = findViewById(R.id.pinCompassButton)
-        pinClockButton = findViewById(R.id.pinClockButton)
-        pinBatteryButton = findViewById(R.id.pinBatteryButton)
-        pinTorchButton = findViewById(R.id.pinTorchButton)
-        pinStorageButton = findViewById(R.id.pinStorageButton)
-        pinWeatherButton = findViewById(R.id.pinWeatherButton)
-        pinScreenTimeButton = findViewById(R.id.pinScreenTimeButton)
         usageAccessButton = findViewById(R.id.usageAccessButton)
         calendarPermissionButton = findViewById(R.id.calendarPermissionButton)
-        pinCalendarButton = findViewById(R.id.pinCalendarButton)
-        pinDataButton = findViewById(R.id.pinDataButton)
-        pinDndButton = findViewById(R.id.pinDndButton)
-        pinSpeedButton = findViewById(R.id.pinSpeedButton)
         locationPermissionButton = findViewById(R.id.locationPermissionButton)
         refreshButton = findViewById(R.id.refreshButton)
         goalValue = findViewById(R.id.goalValue)

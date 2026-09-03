@@ -290,83 +290,13 @@
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
+            <!-- One view, newline-separated, rather than a TextView per line. -->
             <TextView
-                android:id="@+id/policyStatus"
+                android:id="@+id/statusBody"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_sm"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/liveSyncStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/calendarStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/usageStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/locationStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/notificationStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/stepsStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/compassStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/widgetStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/serviceStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
+                android:lineSpacingExtra="6sp"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
@@ -587,161 +517,15 @@
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
 
-            <Button
-                android:id="@+id/pinRingerButton"
+            <!--
+                Filled at runtime from WidgetRenderCoordinator.catalog, so a new widget
+                needs no change here at all.
+            -->
+            <LinearLayout
+                android:id="@+id/pinList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_ringer"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinTorchButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_torch"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinBatteryButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_battery"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinDndButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_dnd"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinDataButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_data"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinSpeedButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_speed"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinCalendarButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_calendar"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinScreenTimeButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_screen_time"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinWeatherButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_weather"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinStorageButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_storage"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinStepsButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_steps"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinClockButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_clock"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinCompassButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_pin_compass"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
+                android:orientation="vertical" />
         </LinearLayout>
 
         <!-- ══ Battery note ══ -->

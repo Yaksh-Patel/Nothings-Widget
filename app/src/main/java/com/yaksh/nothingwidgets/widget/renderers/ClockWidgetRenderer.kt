@@ -27,6 +27,8 @@ object ClockWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = ClockWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_clock_name
+
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         val views = RemoteViews(
             mapOf(

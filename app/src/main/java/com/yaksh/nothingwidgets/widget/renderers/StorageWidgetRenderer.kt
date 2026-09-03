@@ -33,6 +33,8 @@ object StorageWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = StorageWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_storage_name
+
     private const val RING_SIDE_DP = 120
 
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {

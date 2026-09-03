@@ -19,30 +19,21 @@ import com.yaksh.nothingwidgets.widget.renderers.TorchWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.WidgetRenderer
 
 /**
- * PATCH 2 FIX (arch): The original hard-coded three `update*Widgets()` convenience wrappers
- * that named each provider class directly. Adding a fourth widget type meant editing both
- * this file AND the renderer list — two touch points instead of one.
- *
- * The new design:
- * - The renderer list is still initialised here (single source of truth for what exists).
- * - `updateRingerWidgets` / `updateStepsWidgets` / `updateCompassWidgets` are **removed**.
- *   Callers that previously called these now call `updateProvider(context, ProviderClass::class.java)`.
- *   This is a one-line change at each call site.
- * - Adding a new widget type in the future requires only: (1) create the renderer, (2) add
- *   it to the `renderers` list below. No other file changes needed.
- *
- * Callers migrated in this patch:
- *   - [com.yaksh.nothingwidgets.service.WidgetSensorService] (onSensorChanged)
- *   - [com.yaksh.nothingwidgets.widget.WidgetActionReceiver]
- *   - These are provided as updated files alongside this one.
+ * Decides what needs redrawing, and owns the list of what exists.
  */
 object WidgetRenderCoordinator {
 
     /**
-     * The canonical registry. Add new [WidgetRenderer] instances here only.
-     * Order does not matter — each renderer knows its own provider class.
+     * The canonical registry, and the single place a widget is declared.
+     *
+     * Rendering, the in-app pin list and the pinned-widget status line are all derived from
+     * this. Adding a widget means adding a renderer here and a name string — not editing a
+     * layout, a set of Activity fields, and three call sites, which is what it used to
+     * mean.
+     *
+     * Order is the order the pin list shows.
      */
-    private val renderers: List<WidgetRenderer> = listOf(
+    val catalog: List<WidgetRenderer> = listOf(
         RingerWidgetRenderer,
         StepsWidgetRenderer,
         CompassWidgetRenderer,
@@ -61,7 +52,7 @@ object WidgetRenderCoordinator {
     /** Update every widget across all renderer types. */
     fun updateAll(context: Context) {
         val appWidgetManager = AppWidgetManager.getInstance(context)
-        renderers.forEach { renderer ->
+        catalog.forEach { renderer ->
             renderer.updateAll(context, appWidgetManager)
         }
     }
@@ -77,7 +68,7 @@ object WidgetRenderCoordinator {
         providerClass: Class<out AppWidgetProvider>,
         appWidgetIds: IntArray? = null
     ) {
-        val renderer = renderers.firstOrNull { it.providerClass == providerClass } ?: return
+        val renderer = catalog.firstOrNull { it.providerClass == providerClass } ?: return
         val appWidgetManager = AppWidgetManager.getInstance(context)
         if (appWidgetIds == null) {
             renderer.updateAll(context, appWidgetManager)

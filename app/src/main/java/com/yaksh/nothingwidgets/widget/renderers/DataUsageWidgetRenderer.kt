@@ -34,6 +34,8 @@ object DataUsageWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = DataUsageWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_data_name
+
     private const val RING_SIDE_DP = 120
     private const val BYTES_PER_GB = 1_000_000_000L
 

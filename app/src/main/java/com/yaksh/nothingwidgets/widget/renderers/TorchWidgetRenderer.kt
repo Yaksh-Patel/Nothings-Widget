@@ -27,6 +27,10 @@ object TorchWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = TorchWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_torch_name
+
+    override fun isAvailable(context: Context): Boolean = TorchController.hasTorch(context)
+
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         val hasTorch = TorchController.hasTorch(context)
         val isOn = hasTorch && WidgetPrefs.isTorchOn(context)

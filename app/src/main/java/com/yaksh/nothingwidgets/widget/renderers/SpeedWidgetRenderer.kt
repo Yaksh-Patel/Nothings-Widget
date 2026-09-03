@@ -33,6 +33,8 @@ object SpeedWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = SpeedWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_speed_name
+
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         val speed = WidgetPrefs.currentSpeed(context)
         val down = formatRate(context, speed.downBytesPerSecond)

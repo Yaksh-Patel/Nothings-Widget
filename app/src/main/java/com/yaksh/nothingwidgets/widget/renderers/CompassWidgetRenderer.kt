@@ -18,6 +18,11 @@ object CompassWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = CompassWidgetProvider::class.java
 
+    override val nameRes: Int = R.string.widget_compass_name
+
+    override fun isAvailable(context: Context): Boolean =
+        SensorServiceController.hasCompassSupport(context)
+
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         val snapshot = WidgetPrefs.currentCompass(context)
         val hasSensor = SensorServiceController.hasCompassSupport(context)
