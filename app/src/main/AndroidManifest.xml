@@ -97,6 +97,28 @@
         </receiver>
 
         <receiver
+            android:name=".widget.DataUsageWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/data_usage_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.SpeedWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/speed_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.CalendarWidgetProvider"
             android:exported="false">
             <intent-filter>

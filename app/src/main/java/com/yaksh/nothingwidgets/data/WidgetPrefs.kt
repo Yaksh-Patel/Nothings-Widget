@@ -1,6 +1,7 @@
 package com.yaksh.nothingwidgets.data
 
 import android.content.Context
+import com.yaksh.nothingwidgets.util.NetworkSpeed
 import java.time.LocalDate
 
 data class StepSnapshot(
@@ -56,6 +57,9 @@ object WidgetPrefs {
     private const val KEY_COORD_LON = "coord_lon"
     private const val KEY_COORD_AT = "coord_at"
     private const val KEY_SCREEN_TIME_BUDGET = "screen_time_budget_minutes"
+    private const val KEY_DATA_CAP_GB = "data_cap_gb"
+    private const val KEY_SPEED_DOWN = "speed_down"
+    private const val KEY_SPEED_UP = "speed_up"
     private const val KEY_STEP_DAY = "step_day"
     private const val KEY_STEP_BASELINE = "step_baseline"
     private const val KEY_STEP_TOTAL = "step_total"
@@ -68,6 +72,7 @@ object WidgetPrefs {
 
     const val DEFAULT_STEP_GOAL = 10_000
     const val DEFAULT_SCREEN_TIME_BUDGET_MINUTES = 4 * 60
+    const val DEFAULT_DATA_CAP_GB = 20
 
     fun readLastRingVolume(context: Context, fallback: Int): Int {
         return prefs(context).getInt(KEY_LAST_RING_VOLUME, fallback)
@@ -137,6 +142,31 @@ object WidgetPrefs {
      * Daily screen-time budget, in minutes. Screen time has no natural denominator the way
      * a battery or a disk does, so the ring is drawn against a target the user picks.
      */
+    /** Monthly mobile data cap, in whole GB. The ring needs a denominator; carriers do
+     *  not expose one, so the user supplies it. */
+    /** Latest sampled throughput. Written only by the sampler, read only by the renderer. */
+    fun currentSpeed(context: Context): NetworkSpeed {
+        val preferences = prefs(context)
+        return NetworkSpeed(
+            downBytesPerSecond = preferences.getLong(KEY_SPEED_DOWN, 0L),
+            upBytesPerSecond = preferences.getLong(KEY_SPEED_UP, 0L)
+        )
+    }
+
+    fun recordSpeed(context: Context, speed: NetworkSpeed) {
+        prefs(context).edit()
+            .putLong(KEY_SPEED_DOWN, speed.downBytesPerSecond)
+            .putLong(KEY_SPEED_UP, speed.upBytesPerSecond)
+            .apply()
+    }
+
+    fun readDataCapGb(context: Context): Int =
+        prefs(context).getInt(KEY_DATA_CAP_GB, DEFAULT_DATA_CAP_GB)
+
+    fun writeDataCapGb(context: Context, gigabytes: Int) {
+        prefs(context).edit().putInt(KEY_DATA_CAP_GB, gigabytes).apply()
+    }
+
     fun readScreenTimeBudgetMinutes(context: Context): Int =
         prefs(context).getInt(KEY_SCREEN_TIME_BUDGET, DEFAULT_SCREEN_TIME_BUDGET_MINUTES)
 

@@ -59,6 +59,7 @@ object SensorServiceController {
             || (WidgetPresence.hasCompassWidgets(context) && hasCompassSupport(context))
             || shouldRunForLiveSync(context)
             || shouldRunForTorch(context)
+            || shouldRunForSpeed(context)
     }
 
     /**
@@ -82,6 +83,14 @@ object SensorServiceController {
      */
     fun shouldRunForTorch(context: Context): Boolean =
         WidgetPrefs.isTorchOn(context) && WidgetPresence.hasTorchWidgets(context)
+
+    /**
+     * The speed widget cannot produce a number without something sampling over time, so it
+     * runs the service outright rather than hiding behind the live-sync toggle. Sampling
+     * itself pauses when the screen is off, which is where the cost actually goes.
+     */
+    fun shouldRunForSpeed(context: Context): Boolean =
+        WidgetPresence.hasSpeedWidgets(context)
 
     fun shouldRunForLiveSync(context: Context): Boolean =
         WidgetPrefs.isLiveSyncEnabled(context) && (

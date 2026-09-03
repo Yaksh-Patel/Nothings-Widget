@@ -16,7 +16,7 @@
     <string name="pin_title">Pin widgets</string>
     <string name="pin_body">Every widget now picks its own layout from the slot it lands in, from 1x1 upward. Drop one anywhere and resize freely.</string>
     <string name="footnote_title">Battery note</string>
-    <string name="footnote_body">One lightweight foreground service runs only while a widget actually needs it — steps or compass streaming live sensor data, or live sync if you turn it on. The clock costs nothing at all. Nothing is pinned, nothing runs.</string>
+    <string name="footnote_body">One lightweight foreground service runs only while a widget actually needs it — steps or compass streaming live sensor data, a lit torch, live sync if you turn it on, or the network speed widget, which cannot measure a rate without it. Speed sampling pauses whenever the screen is off. The clock and calendar tick by themselves and cost nothing. Nothing is pinned, nothing runs.</string>
 
     <string name="action_refresh">Refresh status</string>
     <string name="action_grant_policy">Grant ringer access</string>
@@ -31,6 +31,8 @@
     <string name="action_pin_weather">Pin weather widget</string>
     <string name="action_pin_screen_time">Pin screen time widget</string>
     <string name="action_pin_calendar">Pin calendar widget</string>
+    <string name="action_pin_data">Pin data usage widget</string>
+    <string name="action_pin_speed">Pin network speed widget</string>
     <string name="pin_fallback_message">Open the home screen picker and add the widget manually.</string>
 
     <string name="permission_policy_body">Notification policy access helps the ringer toggle stay consistent on stricter OEM builds when bouncing between ring and vibrate.</string>
@@ -47,7 +49,7 @@
     <string name="status_compass_missing_sensor">Compass widget cannot run because the device is missing the required sensor stack.</string>
     <string name="status_compass_waiting">Compass widget is ready and waiting for the first heading.</string>
     <string name="status_compass_ready">Compass widget is live at %1$d degrees, %2$s.</string>
-    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d, weather %8$d, screen time %9$d, calendar %10$d.</string>
+    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d, weather %8$d, screen time %9$d, calendar %10$d, data %11$d, speed %12$d.</string>
     <string name="status_service_running">Live sensor service should be running right now.</string>
     <string name="status_service_idle">Live sensor service is idle until a steps or compass widget needs it.</string>
 
@@ -91,6 +93,28 @@
     <string name="widget_weather_description">Current conditions, keyless</string>
     <string name="widget_screen_time_description">Time on screen against a budget</string>
     <string name="widget_calendar_description">Your next event</string>
+
+    <string name="widget_data_description">Mobile data this month</string>
+    <string name="widget_data_mobile">Mobile</string>
+    <string name="widget_data_over">Over cap</string>
+    <string name="widget_data_allow">Allow access</string>
+    <string name="widget_data_locked">--</string>
+    <string name="widget_data_unavailable">n/a</string>
+    <string name="widget_data_unavailable_label">Unavailable</string>
+    <string name="widget_data_wifi">Wi\u2011Fi %1$s</string>
+    <string name="widget_data_preview_value">4.2 GB</string>
+
+    <string name="widget_speed_description">Live network speed (keeps a service running)</string>
+    <string name="widget_speed_down">Down</string>
+    <string name="widget_speed_up">Up</string>
+    <string name="widget_speed_unit">per second</string>
+    <string name="widget_speed_idle">Idle</string>
+    <string name="widget_speed_zero">0</string>
+    <string name="widget_speed_kb">%1$d KB</string>
+    <string name="widget_speed_mb">%1$d MB</string>
+    <string name="widget_speed_mb_decimal">%1$.1f MB</string>
+    <string name="widget_speed_preview_down">1.8 MB</string>
+    <string name="widget_speed_preview_up">240 KB</string>
     <string name="widget_calendar_now">Now</string>
     <string name="widget_calendar_starts_in">Starts in</string>
     <string name="widget_calendar_all_day">All day</string>
@@ -190,6 +214,12 @@
     <string name="screen_time_body">The screen time widget fills its ring against this and turns red once you pass it.</string>
     <string name="screen_time_range_low">1h</string>
     <string name="screen_time_range_high">12h</string>
+
+    <string name="data_cap_title">Mobile data cap</string>
+    <string name="data_cap_body">The data widget fills its ring against this and turns red once you pass it. Wi\u2011Fi is shown but never counted.</string>
+    <string name="data_cap_value">%1$d GB</string>
+    <string name="data_cap_range_low">1 GB</string>
+    <string name="data_cap_range_high">200 GB</string>
     <string name="permission_location_body">The weather widget needs a coarse location to know which forecast to ask for. It uses whatever position the phone already has — it never requests a fresh fix — and the coordinates are sent only to Open-Meteo, which needs no account or API key.</string>
     <string name="status_location_ready">Location is allowed. Weather can update.</string>
     <string name="status_location_needed">Location is not allowed, so the weather widget cannot pick a forecast.</string>

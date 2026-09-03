@@ -5,10 +5,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import com.yaksh.nothingwidgets.widget.renderers.BatteryWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.CalendarWidgetRenderer
+import com.yaksh.nothingwidgets.widget.renderers.DataUsageWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.ClockWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.CompassWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.RingerWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.ScreenTimeWidgetRenderer
+import com.yaksh.nothingwidgets.widget.renderers.SpeedWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.StepsWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.StorageWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.WeatherWidgetRenderer
@@ -50,6 +52,8 @@ object WidgetRenderCoordinator {
         WeatherWidgetRenderer,
         ScreenTimeWidgetRenderer,
         CalendarWidgetRenderer,
+        DataUsageWidgetRenderer,
+        SpeedWidgetRenderer,
     )
 
     /** Update every widget across all renderer types. */

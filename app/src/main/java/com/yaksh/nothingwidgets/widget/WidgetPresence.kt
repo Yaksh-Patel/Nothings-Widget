@@ -43,6 +43,17 @@ object WidgetPresence {
         return mgr.getAppWidgetIds(ComponentName(context, TorchWidgetProvider::class.java))
     }
 
+    fun dataUsageIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
+        return mgr.getAppWidgetIds(ComponentName(context, DataUsageWidgetProvider::class.java))
+    }
+
+    fun speedIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
+        return mgr.getAppWidgetIds(ComponentName(context, SpeedWidgetProvider::class.java))
+    }
+
+    fun hasSpeedWidgets(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): Boolean =
+        speedIds(context, mgr).isNotEmpty()
+
     fun calendarIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
         return mgr.getAppWidgetIds(ComponentName(context, CalendarWidgetProvider::class.java))
     }
@@ -88,7 +99,9 @@ object WidgetPresence {
         val storageIds: IntArray,
         val weatherIds: IntArray,
         val screenTimeIds: IntArray,
-        val calendarIds: IntArray
+        val calendarIds: IntArray,
+        val dataUsageIds: IntArray,
+        val speedIds: IntArray
     )
 
     fun allIds(context: Context): AllIds {
@@ -103,7 +116,9 @@ object WidgetPresence {
             storageIds = storageIds(context, mgr),
             weatherIds = weatherIds(context, mgr),
             screenTimeIds = screenTimeIds(context, mgr),
-            calendarIds = calendarIds(context, mgr)
+            calendarIds = calendarIds(context, mgr),
+            dataUsageIds = dataUsageIds(context, mgr),
+            speedIds = speedIds(context, mgr)
         )
     }
 }

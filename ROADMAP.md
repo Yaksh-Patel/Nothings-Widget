@@ -10,7 +10,8 @@ Written 2026-09-02. Baseline commit `2a77cff` + uncommitted working tree.
 > **Tier 1 is complete**, and the toolchain is current — [§13](#13-toolchain-and-edge-to-edge).
 > **Tier 2 #7 (Weather)** — [§14](#14-tier-2-7-weather). **Tier 2 #8 (Screen Time)** —
 > [§15](#15-tier-2-8-screen-time). **Tier 2 #9 (Calendar)** — [§16](#16-tier-2-9-calendar).
-> Next: Media Player or DND.
+> **Tier 2 (Data usage + Network speed)** — [§17](#17-tier-2-data-usage-and-network-speed).
+> Media Player dropped at your request. Remaining: DND toggle.
 
 ---
 
@@ -994,3 +995,93 @@ inserted into it.
   arbitrary per-calendar hue would be the first decorative colour in the app.
 - **Join links.** Parsing a conferencing URL out of the description is guesswork; the
   event tap already opens the calendar app, which does it properly.
+
+
+---
+
+## 17. Tier 2: Data usage and network speed
+
+Media Player was dropped — it wanted notification-listener access, a
+`NotificationListenerService`, `MediaSessionManager` and album-art handling, which is more
+machinery than the rest of Tier 2 combined.
+
+### Data usage
+
+Shares the `PACKAGE_USAGE_STATS` grant with screen time, so granting once covers both —
+the reason to build them near each other. The ring fills as the allowance is spent and goes
+red past the cap, matching screen time rather than battery: this is an allowance being
+consumed, not a store being drained.
+
+Wi-Fi is reported on the widest face but **never counted toward the ring**. It is not
+metered, so folding it in would make the figure meaningless for the one question the widget
+answers.
+
+The cycle is the calendar month, not a billing cycle. A real billing cycle needs the
+day-of-month from the carrier, which is not readable without carrier privileges, so "since
+the 1st" is honest where "since your bill date" would be a guess. The cap is a setting
+(1–200 GB, default 20) because carriers do not expose one.
+
+`ConnectivityManager.TYPE_MOBILE`/`TYPE_WIFI` are deprecated, but the SDK sources show
+`querySummaryForDevice` documents its `networkType` parameter as exactly those constants,
+and the `NetworkTemplate` overload is a system API. Suppressed at the two call sites with
+that reason rather than app-wide.
+
+### Network speed
+
+**The only widget here that cannot work without something running.** `TrafficStats` exposes
+cumulative byte counters, not a rate, so a speed only exists *between two samples* — one
+render can never produce a number. Pinning it therefore starts the foreground service
+outright, with no opt-in toggle: a speed meter that is not measuring is not a speed meter,
+and hiding that behind a setting would be worse than stating it.
+
+The cost is bounded where it actually matters: **sampling stops dead when the screen goes
+off.** `ACTION_SCREEN_ON`/`OFF` cannot be declared in a manifest, so the watch lives in the
+service, which already exists for the sampling. The sampler also resets its baseline on
+resume — otherwise the first sample after the screen came back would report an hour of idle
+traffic as one second of throughput.
+
+`updatePeriodMillis` is 0: this widget is pushed from the sampler, never pulled on a
+schedule, and a periodic `onUpdate` would only redraw a stale number.
+
+### A bug this work exposed in the service
+
+`onStartCommand` decides whether the service has any reason to stay alive. Two earlier edits
+to that guard had **silently failed to apply** — the patterns matched a variable name that a
+previous edit had renamed — leaving `syncTorchCallback()` and `syncSpeedSampling()` as dead
+code that was never called.
+
+The speed widget made it visible, because it was the first feature with *no other* reason
+for the service to run. The torch had been masked: it appeared to work in §11's testing
+because a ringer or battery widget happened to be pinned at the time, so the state observer
+kept the service alive for its own reasons. **The §11 claim that the service holds for a lit
+torch was verified by observation but attributed to the wrong cause**, and the torch's
+Quick Settings drift correction was never running at all — which is the real reason it could
+not be verified there, rather than the emulator limitation blamed at the time.
+
+The guard now names every independent reason explicitly.
+
+### Verified on device
+Pixel 9 emulator, Android 17 (API 37):
+
+- Data usage renders `0 B / MOBILE` with an empty ring — correct for an emulator with no
+  mobile traffic. Cap panel renders at the 20 GB default.
+- Speed widget renders its idle state, `DOWN 0 / UP 0 / IDLE`, values dimmed to secondary.
+- After the guard fix, pinning the speed widget **starts and holds the foreground service**
+  where before it did not.
+- The sampler runs end to end: `speed_down` / `speed_up` appear in prefs, written on the
+  sampling thread and read by the renderer.
+
+**Not verified: any non-zero throughput.** This emulator's `TrafficStats` does not account
+emulated `wlan0` traffic — a sustained ping flood moved `/proc/net/dev` but left the
+counters flat, so the delta was genuinely zero. The whole pipeline is proven; only the
+non-zero *display* path is untested, and it needs real hardware.
+
+Release APK 191,804 B.
+
+### Not done
+- **Per-app data.** `queryDetailsForUid` would give it, with the same package-visibility
+  problem as the screen time top-app.
+- **Speed as a graph.** A sparkline over the last minute would suit `WidgetArtFactory`, but
+  needs a ring buffer and a redraw per sample.
+- **A real speed test.** Deliberately not built: measuring bandwidth means downloading on a
+  timer, which spends the user's data to tell them how fast it was spent.

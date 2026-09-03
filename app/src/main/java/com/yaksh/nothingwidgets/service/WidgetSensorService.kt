@@ -6,7 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -22,10 +24,13 @@ import com.yaksh.nothingwidgets.MainActivity
 import com.yaksh.nothingwidgets.R
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.CompassMath
+import com.yaksh.nothingwidgets.util.NetworkSpeed
+import com.yaksh.nothingwidgets.util.NetworkSpeedSampler
 import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
 import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
+import com.yaksh.nothingwidgets.widget.SpeedWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
 import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
 import com.yaksh.nothingwidgets.widget.SystemStateObserver
@@ -56,6 +61,32 @@ class WidgetSensorService : Service(), SensorEventListener {
     /** Mirrors torch changes made anywhere else — Quick Settings, another app. */
     private var torchCallback: CameraManager.TorchCallback? = null
 
+    private val speedSampler = NetworkSpeedSampler()
+    private var speedHandler: Handler? = null
+    private var screenReceiver: BroadcastReceiver? = null
+    private var lastPublishedSpeed: NetworkSpeed? = null
+
+    /**
+     * Samples throughput once a second while the screen is on.
+     *
+     * TrafficStats gives totals, not a rate, so this is the only way to produce a speed at
+     * all. It reschedules itself rather than using a fixed-rate timer so a slow tick cannot
+     * pile up a backlog.
+     */
+    private val speedTick = object : Runnable {
+        override fun run() {
+            val speed = speedSampler.sample()
+            if (speed != null && speed != lastPublishedSpeed) {
+                lastPublishedSpeed = speed
+                WidgetPrefs.recordSpeed(this@WidgetSensorService, speed)
+                WidgetRenderCoordinator.updateProvider(
+                    this@WidgetSensorService, SpeedWidgetProvider::class.java
+                )
+            }
+            speedHandler?.postDelayed(this, SPEED_INTERVAL_MS)
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -71,13 +102,21 @@ class WidgetSensorService : Service(), SensorEventListener {
             sensorHandler = Handler(sensorThread.looper)
         }
 
+        // Each of these is an independent reason to stay alive, and every one of them has
+        // to be represented in the guard below. Missing one means the service shuts down
+        // and silently takes that feature with it.
         val sensorsRegistered = registerActiveSensors()
         val stateObserverActive = syncStateObserver()
+        val torchCallbackActive = syncTorchCallback()
+        val samplingSpeed = syncSpeedSampling()
+        val holdingTorch = SensorServiceController.shouldRunForTorch(this)
 
-        // The service can legitimately be running with no sensors at all — live ringer
-        // sync is a valid sole reason to stay up. Only give up when there is nothing to
-        // watch on either front.
-        if (!sensorsRegistered && !stateObserverActive) {
+        if (!sensorsRegistered &&
+            !stateObserverActive &&
+            !torchCallbackActive &&
+            !samplingSpeed &&
+            !holdingTorch
+        ) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -95,6 +134,9 @@ class WidgetSensorService : Service(), SensorEventListener {
             getSystemService(CameraManager::class.java).unregisterTorchCallback(it)
         }
         torchCallback = null
+        stopSpeedSampling()
+        screenReceiver?.let { unregisterReceiver(it) }
+        screenReceiver = null
         if (::sensorThread.isInitialized) {
             sensorThread.quitSafely()
         }
@@ -156,7 +198,7 @@ class WidgetSensorService : Service(), SensorEventListener {
      * follows the Quick Settings tile and not just its own taps. Registration delivers the
      * current value immediately, which also corrects any drift from while we were gone.
      */
-    private fun syncTorchCallback() {
+    private fun syncTorchCallback(): Boolean {
         val wanted = WidgetPresence.hasTorchWidgets(this) && TorchController.hasTorch(this)
         val manager = getSystemService(CameraManager::class.java)
 
@@ -184,6 +226,63 @@ class WidgetSensorService : Service(), SensorEventListener {
             manager.unregisterTorchCallback(torchCallback!!)
             torchCallback = null
         }
+        return torchCallback != null
+    }
+
+    /**
+     * Starts or stops throughput sampling, and watches the screen so it only runs while
+     * someone could be looking at it.
+     *
+     * ACTION_SCREEN_ON/OFF cannot be declared in a manifest — they never could be — so the
+     * watch lives here, where a process already exists for the sampling itself.
+     *
+     * @return true if a speed widget is pinned, whether or not sampling is active right now.
+     */
+    private fun syncSpeedSampling(): Boolean {
+        val wanted = WidgetPresence.hasSpeedWidgets(this)
+
+        if (wanted && screenReceiver == null) {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    when (intent.action) {
+                        Intent.ACTION_SCREEN_ON -> startSpeedSampling()
+                        Intent.ACTION_SCREEN_OFF -> stopSpeedSampling()
+                    }
+                }
+            }
+            registerReceiver(receiver, IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            })
+            screenReceiver = receiver
+        } else if (!wanted && screenReceiver != null) {
+            unregisterReceiver(screenReceiver)
+            screenReceiver = null
+        }
+
+        if (wanted && isScreenOn()) startSpeedSampling() else if (!wanted) stopSpeedSampling()
+        return wanted
+    }
+
+    private fun isScreenOn(): Boolean =
+        getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
+
+    private fun startSpeedSampling() {
+        if (speedHandler != null) return
+        // Reuse the sensor thread: it already exists whenever this service is up, and the
+        // sampling work is two long reads.
+        speedHandler = Handler(sensorThread.looper).also {
+            // Drop any baseline from before the screen went off, or the first sample after
+            // resuming would report an hour of idle traffic as one second of throughput.
+            speedSampler.reset()
+            it.post(speedTick)
+        }
+    }
+
+    private fun stopSpeedSampling() {
+        speedHandler?.removeCallbacks(speedTick)
+        speedHandler = null
+        lastPublishedSpeed = null
     }
 
     private fun registerActiveSensors(): Boolean {
@@ -293,6 +392,7 @@ class WidgetSensorService : Service(), SensorEventListener {
     }
 
     companion object {
+        private const val SPEED_INTERVAL_MS = 1_000L
         private const val CHANNEL_ID = "widget_live_updates"
         private const val NOTIFICATION_ID = 41
     }

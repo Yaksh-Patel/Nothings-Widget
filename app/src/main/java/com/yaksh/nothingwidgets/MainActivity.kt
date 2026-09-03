@@ -30,6 +30,8 @@ import com.yaksh.nothingwidgets.util.ScreenTimeReader
 import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
 import com.yaksh.nothingwidgets.widget.CalendarWidgetProvider
+import com.yaksh.nothingwidgets.widget.DataUsageWidgetProvider
+import com.yaksh.nothingwidgets.widget.SpeedWidgetProvider
 import com.yaksh.nothingwidgets.widget.ClockWidgetProvider
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
 import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
@@ -72,6 +74,8 @@ class MainActivity : Activity() {
     private lateinit var usageAccessButton: Button
     private lateinit var calendarPermissionButton: Button
     private lateinit var pinCalendarButton: Button
+    private lateinit var pinDataButton: Button
+    private lateinit var pinSpeedButton: Button
     private lateinit var locationPermissionButton: Button
     private lateinit var refreshButton: Button
     private lateinit var goalValue: TextView
@@ -79,9 +83,12 @@ class MainActivity : Activity() {
     private lateinit var goalSeekBar: SeekBar
     private lateinit var screenTimeBudgetValue: TextView
     private lateinit var screenTimeSeekBar: SeekBar
+    private lateinit var dataCapValue: TextView
+    private lateinit var dataCapSeekBar: SeekBar
 
     private var pendingStepGoal = WidgetPrefs.DEFAULT_STEP_GOAL
     private var pendingScreenTimeBudget = WidgetPrefs.DEFAULT_SCREEN_TIME_BUDGET_MINUTES
+    private var pendingDataCapGb = WidgetPrefs.DEFAULT_DATA_CAP_GB
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,6 +97,7 @@ class MainActivity : Activity() {
         bindViews()
         configureGoalControls()
         configureScreenTimeControls()
+        configureDataCapControls()
 
         notificationPolicyButton.setOnClickListener {
             tap(it)
@@ -195,6 +203,16 @@ class MainActivity : Activity() {
             )
         }
 
+        pinDataButton.setOnClickListener {
+            tap(it)
+            requestPin(DataUsageWidgetProvider::class.java)
+        }
+
+        pinSpeedButton.setOnClickListener {
+            tap(it)
+            requestPin(SpeedWidgetProvider::class.java)
+        }
+
         refreshButton.setOnClickListener {
             tap(it)
             WidgetRenderCoordinator.updateAll(this)
@@ -207,6 +225,7 @@ class MainActivity : Activity() {
         super.onResume()
         syncGoalFromPrefs()
         syncScreenTimeFromPrefs()
+        syncDataCapFromPrefs()
         // Foreground is the only place a live position is available, so keep the cache the
         // weather widget falls back to warm while we are here.
         LocationReader.refreshCache(this)
@@ -293,7 +312,9 @@ class MainActivity : Activity() {
             allIds.storageIds.size,
             allIds.weatherIds.size,
             allIds.screenTimeIds.size,
-            allIds.calendarIds.size
+            allIds.calendarIds.size,
+            allIds.dataUsageIds.size,
+            allIds.speedIds.size
         )
 
         serviceStatus.text = if (SensorServiceController.shouldRun(this)) {
@@ -389,6 +410,40 @@ class MainActivity : Activity() {
         })
         syncGoalFromPrefs()
     }
+
+    private fun configureDataCapControls() {
+        dataCapSeekBar.max = DATA_CAP_MAX_PROGRESS
+        dataCapSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                pendingDataCapGb = progressToDataCap(progress)
+                dataCapValue.text = getString(R.string.data_cap_value, pendingDataCapGb)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
+                tap(seekBar)
+                WidgetPrefs.writeDataCapGb(this@MainActivity, pendingDataCapGb)
+                WidgetRenderCoordinator.updateProvider(
+                    this@MainActivity, DataUsageWidgetProvider::class.java
+                )
+                updateStatus()
+            }
+        })
+        syncDataCapFromPrefs()
+    }
+
+    private fun syncDataCapFromPrefs() {
+        pendingDataCapGb = WidgetPrefs.readDataCapGb(this).coerceIn(DATA_CAP_MIN_GB, DATA_CAP_MAX_GB)
+        dataCapSeekBar.progress = dataCapToProgress(pendingDataCapGb)
+        dataCapValue.text = getString(R.string.data_cap_value, pendingDataCapGb)
+    }
+
+    private fun dataCapToProgress(gb: Int): Int =
+        ((gb - DATA_CAP_MIN_GB) / DATA_CAP_STEP_GB).coerceIn(0, DATA_CAP_MAX_PROGRESS)
+
+    private fun progressToDataCap(progress: Int): Int =
+        DATA_CAP_MIN_GB + (progress.coerceIn(0, DATA_CAP_MAX_PROGRESS) * DATA_CAP_STEP_GB)
 
     private fun configureScreenTimeControls() {
         screenTimeSeekBar.max = SCREEN_TIME_MAX_PROGRESS
@@ -500,6 +555,8 @@ class MainActivity : Activity() {
         usageAccessButton = findViewById(R.id.usageAccessButton)
         calendarPermissionButton = findViewById(R.id.calendarPermissionButton)
         pinCalendarButton = findViewById(R.id.pinCalendarButton)
+        pinDataButton = findViewById(R.id.pinDataButton)
+        pinSpeedButton = findViewById(R.id.pinSpeedButton)
         locationPermissionButton = findViewById(R.id.locationPermissionButton)
         refreshButton = findViewById(R.id.refreshButton)
         goalValue = findViewById(R.id.goalValue)
@@ -507,6 +564,8 @@ class MainActivity : Activity() {
         goalSeekBar = findViewById(R.id.goalSeekBar)
         screenTimeBudgetValue = findViewById(R.id.screenTimeBudgetValue)
         screenTimeSeekBar = findViewById(R.id.screenTimeSeekBar)
+        dataCapValue = findViewById(R.id.dataCapValue)
+        dataCapSeekBar = findViewById(R.id.dataCapSeekBar)
     }
 
     private fun goalToProgress(goalSteps: Int): Int {
@@ -531,5 +590,9 @@ class MainActivity : Activity() {
         private const val SCREEN_TIME_STEP_MINUTES = 15
         private const val SCREEN_TIME_MAX_PROGRESS =
             (SCREEN_TIME_MAX_MINUTES - SCREEN_TIME_MIN_MINUTES) / SCREEN_TIME_STEP_MINUTES
+        private const val DATA_CAP_MIN_GB = 1
+        private const val DATA_CAP_MAX_GB = 200
+        private const val DATA_CAP_STEP_GB = 1
+        private const val DATA_CAP_MAX_PROGRESS = (DATA_CAP_MAX_GB - DATA_CAP_MIN_GB) / DATA_CAP_STEP_GB
     }
 }

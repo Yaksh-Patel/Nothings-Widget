@@ -31,6 +31,8 @@ sparse. Built for Android 12+.
 | **Weather** | Current conditions from Open-Meteo. No API key, no account, no third-party SDK. |
 | **Screen time** | Foreground time today against a budget you set. Fills as you spend it; red past the line. |
 | **Calendar** | Your next event. Counts down live in the last hour before it starts. |
+| **Data usage** | Mobile data this month against a cap you set. Wi-Fi shown, never counted. |
+| **Network speed** | Live throughput. The one widget that needs a running service — and pauses when the screen is off. |
 | **Ringer** | One-tap cycle through ring / vibrate / silent, with the current mode drawn as a live orb. Turns red on silent. |
 | **Steps** | Daily step count against a goal you set in-app, rendered as a dot-matrix progress ring. |
 | **Compass** | Live heading with a drawn dial and needle. |
@@ -55,6 +57,8 @@ widget/
 ├── WeatherWidgetProvider         │
 ├── ScreenTimeWidgetProvider      │
 ├── CalendarWidgetProvider        │
+├── DataUsageWidgetProvider       │
+├── SpeedWidgetProvider           │
 ├── CompassWidgetProvider         ├─ one provider per widget type
 ├── StepsWidgetProvider           │
 ├── RingerToggleWidgetProvider    ┘
@@ -72,6 +76,8 @@ widget/
     ├── WeatherWidgetRenderer     │
     ├── ScreenTimeWidgetRenderer  │
     ├── CalendarWidgetRenderer    │
+    ├── DataUsageWidgetRenderer   │
+    ├── SpeedWidgetRenderer       │
     ├── CompassWidgetRenderer     ├─ one renderer per widget type
     ├── StepsWidgetRenderer       │
     ├── RingerWidgetRenderer      ┘
@@ -81,7 +87,8 @@ service/WidgetSensorService       foreground service for live sensor data
 data/WidgetPrefs                  SharedPreferences-backed settings
 util/                             CompassMath, AudioController, BatteryReader, TorchController,
                                   StorageReader, WeatherFetcher, LocationReader,
-                                  ScreenTimeReader, CalendarReader, Haptics
+                                  ScreenTimeReader, CalendarReader, DataUsageReader,
+                                  NetworkSpeedSampler, Haptics
 ```
 
 Two things worth calling out, because they're where the naive version falls over:
@@ -103,6 +110,10 @@ Two things worth calling out, because they're where the naive version falls over
 - **Weather never fetches from the renderer.** Rendering draws from cache and says how old
   it is; `WeatherRefresh` is the only thing that hits the network, gated on staleness. So
   `onUpdate` firing does not mean a request goes out.
+- **Speed sampling pauses with the screen.** `TrafficStats` gives totals, not a rate, so a
+  speed only exists between two samples — the one widget here that genuinely needs a
+  running process. It samples once a second while the screen is on and stops dead when it
+  goes off, because throughput nobody is looking at is not worth a binder call.
 - **Live sync is opt-in.** `RINGER_MODE_CHANGED` is an implicit broadcast, so a
   manifest receiver never sees it on API 26+ — and neither do the power broadcasts, which
   was verified rather than assumed. Staying in sync means keeping a process alive, and
