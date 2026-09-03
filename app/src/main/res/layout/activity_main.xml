@@ -238,6 +238,14 @@
                 android:textSize="14sp" />
 
             <TextView
+                android:id="@+id/calendarStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
                 android:id="@+id/usageStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -407,6 +415,26 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_md"
+                android:text="@string/permission_calendar_body"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/calendarPermissionButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_action_button"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_grant_calendar"
+                android:textAllCaps="false"
+                android:textColor="@color/nothing_black" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
                 android:text="@string/permission_usage_body"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
@@ -523,6 +551,18 @@
                 android:minHeight="52dp"
                 android:stateListAnimator="@null"
                 android:text="@string/action_pin_battery"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary" />
+
+            <Button
+                android:id="@+id/pinCalendarButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_action_button_secondary"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_pin_calendar"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary" />
 

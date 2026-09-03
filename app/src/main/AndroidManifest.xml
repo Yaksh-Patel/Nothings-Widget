@@ -21,6 +21,7 @@
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <!-- Weather. Coarse only: the forecast is the same across tens of kilometres. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!--
         Screen time. This is a special-access appop, not a runtime permission: declaring it
@@ -93,6 +94,27 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/ringer_toggle_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CalendarWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <!--
+                PROVIDER_CHANGED carries a data URI, so unlike the bare implicit broadcasts
+                elsewhere in this app it is still delivered to a manifest receiver. It is how
+                the platform's own calendar widgets learn that an event moved.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.PROVIDER_CHANGED" />
+                <data android:scheme="content" />
+                <data android:host="com.android.calendar" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_widget_info" />
         </receiver>
 
         <receiver

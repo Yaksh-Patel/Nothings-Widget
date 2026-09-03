@@ -9,7 +9,8 @@ Written 2026-09-02. Baseline commit `2a77cff` + uncommitted working tree.
 > **Tier 1 #4 (Torch)** — [§11](#11-tier-1-4-torch). **Tier 1 #5 (Storage)** — [§12](#12-tier-1-5-storage).
 > **Tier 1 is complete**, and the toolchain is current — [§13](#13-toolchain-and-edge-to-edge).
 > **Tier 2 #7 (Weather)** — [§14](#14-tier-2-7-weather). **Tier 2 #8 (Screen Time)** —
-> [§15](#15-tier-2-8-screen-time). Next: Calendar.
+> [§15](#15-tier-2-8-screen-time). **Tier 2 #9 (Calendar)** — [§16](#16-tier-2-9-calendar).
+> Next: Media Player or DND.
 
 ---
 
@@ -925,3 +926,71 @@ reliable way to force a re-render when testing.
   proportionate for one line of text.
 - **Unlock count.** `queryEvents` with `KEYGUARD_HIDDEN` would give it.
 - **Per-app breakdown**, which has the same visibility problem as the top app.
+
+
+---
+
+## 16. Tier 2 #9: Calendar
+
+`READ_CALENDAR` is an ordinary runtime permission, so after the last two widgets the
+permission side was the easy part. The design was not.
+
+### The lead line is the whole problem
+
+"In 3 days" and "in 10 minutes" want completely different treatment, and a widget that
+renders both the same way is useless for the second case. So the lead adapts:
+
+| State | Lead |
+|---|---|
+| In progress | `NOW` in red; the range says when it ends |
+| Starting within the hour | A live countdown, in red |
+| Later today | The start time |
+| Tomorrow or beyond | Day plus start time |
+
+The countdown is a `Chronometer` in count-down mode, which ticks in the *launcher's*
+process — the same property that makes the clock widget free. That is what makes relative
+phrasing safe here: everything else is static text that survives the 30-minute update
+period without going stale, and the one case that would go stale in seconds is the one that
+ticks itself. `Chronometer` counts against `SystemClock.elapsedRealtime`, not wall time, so
+the base has to be translated into that clock.
+
+A `TextView` cannot tick and a `Chronometer` cannot render "TOMORROW 09:00", so the two
+swap by visibility rather than merging. On the 1×1 there is only room for one line, so the
+countdown replaces the lead entirely; larger faces show `STARTS IN` above it.
+
+### Querying Instances, not Events
+
+`Instances` is the difference between "the next thing on your calendar" and "the next row
+in a table" — only Instances expands recurrence rules, so a weekly standup appears on the
+right day rather than the day it was created. The window starts 12 hours in the past so an
+event already under way is found rather than skipped in favour of the one after it, and
+declined and cancelled events are filtered out: showing someone a meeting they said no to
+is worse than showing nothing.
+
+`PROVIDER_CHANGED` carries a data URI, so unlike the bare implicit broadcasts that defeated
+the battery widget it *is* delivered to a manifest receiver. It is how the platform's own
+calendar widgets learn that an event moved.
+
+### Verified on device
+Pixel 9 emulator, Android 17. The emulator ships with no calendars at all, so this needed a
+local one created over `content insert` with `caller_is_syncadapter=true`, then events
+inserted into it.
+
+- **Counting down**: an event 25 minutes out rendered `STARTS IN / 23:59` in red, with
+  title and range. Sampled again two minutes later it read `21:08` — **ticking live, with
+  no update pushed from the app.**
+- **In progress**: an event started 5 minutes earlier rendered `NOW` in red with
+  `Until 4:16 PM`, and correctly won over the event starting in 21 minutes.
+- **Empty**: with the events deleted, `CLEAR / Nothing scheduled`.
+- Release APK 171,732 B.
+
+**Not verified:** the tomorrow/later lead, and the all-day case. Both are plain
+`DateFormat` output on the same code path as the verified today case.
+
+### Not done
+- **More than one event.** A list needs `RemoteViewsService`, which is a different
+  mechanism from everything here.
+- **Calendar colour.** Available on the cursor, but this design is monochrome and an
+  arbitrary per-calendar hue would be the first decorative colour in the app.
+- **Join links.** Parsing a conferencing URL out of the description is guesswork; the
+  event tap already opens the calendar app, which does it properly.

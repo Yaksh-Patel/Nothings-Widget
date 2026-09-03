@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import com.yaksh.nothingwidgets.widget.renderers.BatteryWidgetRenderer
+import com.yaksh.nothingwidgets.widget.renderers.CalendarWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.ClockWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.CompassWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.RingerWidgetRenderer
@@ -48,6 +49,7 @@ object WidgetRenderCoordinator {
         StorageWidgetRenderer,
         WeatherWidgetRenderer,
         ScreenTimeWidgetRenderer,
+        CalendarWidgetRenderer,
     )
 
     /** Update every widget across all renderer types. */

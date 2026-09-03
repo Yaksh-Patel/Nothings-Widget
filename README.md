@@ -30,6 +30,7 @@ sparse. Built for Android 12+.
 | **Storage** | Free space on the shared dot ring. Red when nearly full. |
 | **Weather** | Current conditions from Open-Meteo. No API key, no account, no third-party SDK. |
 | **Screen time** | Foreground time today against a budget you set. Fills as you spend it; red past the line. |
+| **Calendar** | Your next event. Counts down live in the last hour before it starts. |
 | **Ringer** | One-tap cycle through ring / vibrate / silent, with the current mode drawn as a live orb. Turns red on silent. |
 | **Steps** | Daily step count against a goal you set in-app, rendered as a dot-matrix progress ring. |
 | **Compass** | Live heading with a drawn dial and needle. |
@@ -53,6 +54,7 @@ widget/
 ├── StorageWidgetProvider         │
 ├── WeatherWidgetProvider         │
 ├── ScreenTimeWidgetProvider      │
+├── CalendarWidgetProvider        │
 ├── CompassWidgetProvider         ├─ one provider per widget type
 ├── StepsWidgetProvider           │
 ├── RingerToggleWidgetProvider    ┘
@@ -69,6 +71,7 @@ widget/
     ├── StorageWidgetRenderer     │
     ├── WeatherWidgetRenderer     │
     ├── ScreenTimeWidgetRenderer  │
+    ├── CalendarWidgetRenderer    │
     ├── CompassWidgetRenderer     ├─ one renderer per widget type
     ├── StepsWidgetRenderer       │
     ├── RingerWidgetRenderer      ┘
@@ -78,7 +81,7 @@ service/WidgetSensorService       foreground service for live sensor data
 data/WidgetPrefs                  SharedPreferences-backed settings
 util/                             CompassMath, AudioController, BatteryReader, TorchController,
                                   StorageReader, WeatherFetcher, LocationReader,
-                                  ScreenTimeReader, Haptics
+                                  ScreenTimeReader, CalendarReader, Haptics
 ```
 
 Two things worth calling out, because they're where the naive version falls over:
@@ -90,6 +93,9 @@ Two things worth calling out, because they're where the naive version falls over
   display meaningfully changes, so the cache is keyed on the lit-dot count rather than the
   raw float — a tick that doesn't move a dot is free. It's a bounded LRU, so two widgets at
   different sizes coexist instead of evicting each other every frame.
+- **Two widgets tick for free.** The clock is built from `TextClock`, and the calendar's
+  countdown from `Chronometer` — both tick inside the *launcher's* process, so a live
+  display costs no service, no alarm and no update from us.
 - **The clock costs nothing.** It is built from `TextClock`, which ticks inside the host
   process and re-formats on the minute, so there is no service, no alarm, and no
   `updatePeriodMillis`. Its renderer runs once on placement to attach a click target and

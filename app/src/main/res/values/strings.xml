@@ -30,6 +30,7 @@
     <string name="action_pin_storage">Pin storage widget</string>
     <string name="action_pin_weather">Pin weather widget</string>
     <string name="action_pin_screen_time">Pin screen time widget</string>
+    <string name="action_pin_calendar">Pin calendar widget</string>
     <string name="pin_fallback_message">Open the home screen picker and add the widget manually.</string>
 
     <string name="permission_policy_body">Notification policy access helps the ringer toggle stay consistent on stricter OEM builds when bouncing between ring and vibrate.</string>
@@ -46,7 +47,7 @@
     <string name="status_compass_missing_sensor">Compass widget cannot run because the device is missing the required sensor stack.</string>
     <string name="status_compass_waiting">Compass widget is ready and waiting for the first heading.</string>
     <string name="status_compass_ready">Compass widget is live at %1$d degrees, %2$s.</string>
-    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d, weather %8$d, screen time %9$d.</string>
+    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d, weather %8$d, screen time %9$d, calendar %10$d.</string>
     <string name="status_service_running">Live sensor service should be running right now.</string>
     <string name="status_service_idle">Live sensor service is idle until a steps or compass widget needs it.</string>
 
@@ -89,6 +90,22 @@
     <string name="widget_storage_description">Free space on a dot ring</string>
     <string name="widget_weather_description">Current conditions, keyless</string>
     <string name="widget_screen_time_description">Time on screen against a budget</string>
+    <string name="widget_calendar_description">Your next event</string>
+    <string name="widget_calendar_now">Now</string>
+    <string name="widget_calendar_starts_in">Starts in</string>
+    <string name="widget_calendar_all_day">All day</string>
+    <string name="widget_calendar_tomorrow_at">Tomorrow %1$s</string>
+    <string name="widget_calendar_day_at">%1$s %2$s</string>
+    <string name="widget_calendar_range">%1$s \u2013 %2$s</string>
+    <string name="widget_calendar_until">Until %1$s</string>
+    <string name="widget_calendar_empty_lead">Clear</string>
+    <string name="widget_calendar_empty_title">Nothing scheduled</string>
+    <string name="widget_calendar_untitled">Untitled event</string>
+    <string name="widget_calendar_no_permission">Locked</string>
+    <string name="widget_calendar_no_permission_title">Allow calendar</string>
+    <string name="widget_calendar_preview_lead">Tomorrow 09:30</string>
+    <string name="widget_calendar_preview_title">Design review</string>
+    <string name="widget_calendar_preview_range">09:30 \u2013 10:15</string>
     <string name="widget_screen_time_label">Screen time</string>
     <string name="widget_screen_time_over">Over budget</string>
     <string name="widget_screen_time_allow">Allow access</string>
@@ -161,6 +178,10 @@
     <string name="action_grant_notifications">Allow notifications</string>
     <string name="action_grant_location">Allow location</string>
     <string name="action_grant_usage">Open usage access settings</string>
+    <string name="action_grant_calendar">Allow calendar</string>
+    <string name="permission_calendar_body">The calendar widget reads your next event so it can show it on the home screen. It only ever reads, and only the next event within a week.</string>
+    <string name="status_calendar_ready">Calendar access is allowed.</string>
+    <string name="status_calendar_needed">Calendar access is not allowed, so the next event cannot be read.</string>
     <string name="permission_usage_body">Screen time needs Usage access, which Android does not ask for with a dialog — you grant it by finding this app in a Settings list. The button opens that page directly.</string>
     <string name="status_usage_ready">Usage access is granted. Screen time can read today\'s total.</string>
     <string name="status_usage_needed">Usage access is not granted, so screen time has nothing to show.</string>

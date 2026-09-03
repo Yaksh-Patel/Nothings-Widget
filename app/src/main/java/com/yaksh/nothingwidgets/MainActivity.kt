@@ -23,11 +23,13 @@ import android.widget.Toast
 import android.app.Activity
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.AudioController
+import com.yaksh.nothingwidgets.util.CalendarReader
 import com.yaksh.nothingwidgets.util.LocationReader
 import com.yaksh.nothingwidgets.util.RingerMode
 import com.yaksh.nothingwidgets.util.ScreenTimeReader
 import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
+import com.yaksh.nothingwidgets.widget.CalendarWidgetProvider
 import com.yaksh.nothingwidgets.widget.ClockWidgetProvider
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
 import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
@@ -49,6 +51,7 @@ class MainActivity : Activity() {
     private lateinit var notificationStatus: TextView
     private lateinit var locationStatus: TextView
     private lateinit var usageStatus: TextView
+    private lateinit var calendarStatus: TextView
     private lateinit var stepsStatus: TextView
     private lateinit var compassStatus: TextView
     private lateinit var widgetStatus: TextView
@@ -67,6 +70,8 @@ class MainActivity : Activity() {
     private lateinit var pinWeatherButton: Button
     private lateinit var pinScreenTimeButton: Button
     private lateinit var usageAccessButton: Button
+    private lateinit var calendarPermissionButton: Button
+    private lateinit var pinCalendarButton: Button
     private lateinit var locationPermissionButton: Button
     private lateinit var refreshButton: Button
     private lateinit var goalValue: TextView
@@ -177,6 +182,19 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }
 
+        pinCalendarButton.setOnClickListener {
+            tap(it)
+            requestPin(CalendarWidgetProvider::class.java)
+        }
+
+        calendarPermissionButton.setOnClickListener {
+            tap(it)
+            requestPermissions(
+                arrayOf(Manifest.permission.READ_CALENDAR),
+                REQUEST_CALENDAR_PERMISSION
+            )
+        }
+
         refreshButton.setOnClickListener {
             tap(it)
             WidgetRenderCoordinator.updateAll(this)
@@ -274,7 +292,8 @@ class MainActivity : Activity() {
             allIds.torchIds.size,
             allIds.storageIds.size,
             allIds.weatherIds.size,
-            allIds.screenTimeIds.size
+            allIds.screenTimeIds.size,
+            allIds.calendarIds.size
         )
 
         serviceStatus.text = if (SensorServiceController.shouldRun(this)) {
@@ -295,6 +314,14 @@ class MainActivity : Activity() {
 
         // POST_NOTIFICATIONS only exists from API 33. Below that, notifications are on
         // by default and there is nothing to ask for.
+        val calendarGranted = CalendarReader.hasPermission(this)
+        calendarStatus.text = if (calendarGranted) {
+            getString(R.string.status_calendar_ready)
+        } else {
+            getString(R.string.status_calendar_needed)
+        }
+        calendarPermissionButton.isEnabled = !calendarGranted
+
         val usageGranted = ScreenTimeReader.hasUsageAccess(this)
         usageStatus.text = if (usageGranted) {
             getString(R.string.status_usage_ready)
@@ -436,7 +463,8 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_ACTIVITY_PERMISSION ||
             requestCode == REQUEST_NOTIFICATION_PERMISSION ||
-            requestCode == REQUEST_LOCATION_PERMISSION
+            requestCode == REQUEST_LOCATION_PERMISSION ||
+            requestCode == REQUEST_CALENDAR_PERMISSION
         ) {
             SensorServiceController.sync(this)
             WidgetRenderCoordinator.updateAll(this)
@@ -451,6 +479,7 @@ class MainActivity : Activity() {
         notificationStatus = findViewById(R.id.notificationStatus)
         locationStatus = findViewById(R.id.locationStatus)
         usageStatus = findViewById(R.id.usageStatus)
+        calendarStatus = findViewById(R.id.calendarStatus)
         stepsStatus = findViewById(R.id.stepsStatus)
         compassStatus = findViewById(R.id.compassStatus)
         widgetStatus = findViewById(R.id.widgetStatus)
@@ -469,6 +498,8 @@ class MainActivity : Activity() {
         pinWeatherButton = findViewById(R.id.pinWeatherButton)
         pinScreenTimeButton = findViewById(R.id.pinScreenTimeButton)
         usageAccessButton = findViewById(R.id.usageAccessButton)
+        calendarPermissionButton = findViewById(R.id.calendarPermissionButton)
+        pinCalendarButton = findViewById(R.id.pinCalendarButton)
         locationPermissionButton = findViewById(R.id.locationPermissionButton)
         refreshButton = findViewById(R.id.refreshButton)
         goalValue = findViewById(R.id.goalValue)
@@ -490,6 +521,7 @@ class MainActivity : Activity() {
         private const val REQUEST_ACTIVITY_PERMISSION = 2
         private const val REQUEST_NOTIFICATION_PERMISSION = 3
         private const val REQUEST_LOCATION_PERMISSION = 4
+        private const val REQUEST_CALENDAR_PERMISSION = 5
         private const val GOAL_MIN = 3_000
         private const val GOAL_MAX = 20_000
         private const val GOAL_STEP = 500
