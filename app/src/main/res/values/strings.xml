@@ -3,26 +3,20 @@
     <string name="app_name">Nothing Widgets</string>
     <string name="hero_badge">Responsive widget set</string>
     <string name="hero_title">Cleaner widgets, sharper sizing.</string>
-    <string name="hero_body">A home-screen widget pack tuned for Android 12+ with live ringer, steps, and compass surfaces. Each widget now scales with its slot, stays minimal, and leaves room for more widgets later.</string>
+    <string name="hero_body">A home-screen widget pack for Android 12+ with live ringer, steps and compass surfaces. Monochrome, dot-matrix, and sized by the slot rather than by assumption.</string>
 
     <string name="goal_title">Step goal</string>
     <string name="goal_body">Drag once and the steps widget immediately starts using the new goal for its dot-matrix progress ring.</string>
     <string name="goal_summary">%1$s steps for today</string>
     <string name="goal_range_low">3,000</string>
     <string name="goal_range_high">20,000</string>
-    <string name="history_title">Step history</string>
-    <string name="history_summary">Last 31 days: %1$s steps</string>
-    <string name="history_average">Daily average: %1$s steps</string>
-    <string name="history_best">Best day: %1$s with %2$s steps</string>
-    <string name="history_today">Today</string>
-    <string name="history_yesterday">Yesterday</string>
 
     <string name="status_title">Live status</string>
     <string name="permissions_title">Permissions</string>
     <string name="pin_title">Pin widgets</string>
-    <string name="pin_body">Ringer is happiest in a 1x1 or 2x2 slot. Steps stretches from 2x2 to 4x2. Compass starts at 1x1 and breathes best in 2x2. Fidget spinner sits cleanly in a 1x1 slot.</string>
+    <string name="pin_body">Every widget now picks its own layout from the slot it lands in, from 1x1 upward. Drop one anywhere and resize freely.</string>
     <string name="footnote_title">Battery note</string>
-    <string name="footnote_body">The app keeps one lightweight foreground service alive only when the steps or compass widget is pinned and able to stream live sensor data. The renderer layer is split per widget so adding new toys like a clock or fidget spinner later stays straightforward.</string>
+    <string name="footnote_body">One lightweight foreground service runs only while a widget actually needs it — steps or compass streaming live sensor data, or live sync if you turn it on. The clock costs nothing at all. Nothing is pinned, nothing runs.</string>
 
     <string name="action_refresh">Refresh status</string>
     <string name="action_grant_policy">Grant ringer access</string>
@@ -30,7 +24,10 @@
     <string name="action_pin_ringer">Pin ringer widget</string>
     <string name="action_pin_steps">Pin steps widget</string>
     <string name="action_pin_compass">Pin compass widget</string>
-    <string name="action_pin_fidget">Pin fidget spinner</string>
+    <string name="action_pin_clock">Pin clock widget</string>
+    <string name="action_pin_battery">Pin battery widget</string>
+    <string name="action_pin_torch">Pin torch widget</string>
+    <string name="action_pin_storage">Pin storage widget</string>
     <string name="pin_fallback_message">Open the home screen picker and add the widget manually.</string>
 
     <string name="permission_policy_body">Notification policy access helps the ringer toggle stay consistent on stricter OEM builds when bouncing between ring and vibrate.</string>
@@ -47,16 +44,13 @@
     <string name="status_compass_missing_sensor">Compass widget cannot run because the device is missing the required sensor stack.</string>
     <string name="status_compass_waiting">Compass widget is ready and waiting for the first heading.</string>
     <string name="status_compass_ready">Compass widget is live at %1$d degrees, %2$s.</string>
-    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, fidget %4$d.</string>
+    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d.</string>
     <string name="status_service_running">Live sensor service should be running right now.</string>
     <string name="status_service_idle">Live sensor service is idle until a steps or compass widget needs it.</string>
 
     <string name="widget_ringer_title">Ringer</string>
     <string name="widget_steps_title">Steps</string>
     <string name="widget_compass_title">Compass</string>
-    <string name="widget_fidget_title">Fidget spinner</string>
-    <string name="widget_fidget_spin_count">%1$s spins</string>
-    <string name="widget_fidget_tap">TAP</string>
 
     <string name="ring_label">RING</string>
     <string name="vibrate_label">VIBRATE</string>
@@ -82,4 +76,53 @@
     <string name="widget_compass_calibrating_short">—</string>
     <!--  MainActivity: silent ringer status line (Patch 2 Fix 4)  -->
     <string name="status_ringer_silent">Ringer is currently silent.</string>
+
+    <!-- Widget picker descriptions -->
+    <string name="widget_ringer_description">Ring, vibrate or silent in one tap</string>
+    <string name="widget_steps_description">Daily steps against your goal</string>
+    <string name="widget_compass_description">Live heading</string>
+    <string name="widget_clock_description">Time and date, no battery cost</string>
+    <string name="widget_battery_description">Charge level on a dot ring</string>
+    <string name="widget_torch_description">Flashlight, one tap</string>
+    <string name="widget_storage_description">Free space on a dot ring</string>
+    <string name="widget_storage_free">Free</string>
+    <string name="widget_storage_free_low">Nearly full</string>
+    <string name="widget_storage_of_total">of %1$s</string>
+    <string name="widget_storage_unavailable">N/A</string>
+    <string name="widget_storage_preview_value">84 GB</string>
+    <string name="widget_torch_on">On</string>
+    <string name="widget_torch_off">Off</string>
+    <string name="widget_torch_unavailable">No flash</string>
+
+    <string name="widget_battery_percent">%1$d%%</string>
+    <string name="widget_battery_charging">Charging</string>
+    <string name="widget_battery_on_battery">On battery</string>
+    <string name="widget_battery_plugged">Plugged in</string>
+    <string name="widget_battery_low">Low</string>
+    <string name="widget_battery_plug_ac">Mains</string>
+    <string name="widget_battery_plug_usb">USB</string>
+    <string name="widget_battery_plug_wireless">Wireless</string>
+    <string name="widget_battery_plug_dock">Dock</string>
+    <string name="widget_battery_temperature">%1$.1f\u00B0C</string>
+    <string name="widget_battery_preview_value">72%</string>
+
+    <!-- previewLayout sample values. Overwritten by RemoteViews at runtime. -->
+    <string name="widget_steps_preview_value">7,204</string>
+    <string name="widget_steps_preview_goal">/ 10,000</string>
+    <string name="widget_compass_preview_degrees">082\u00B0</string>
+    <string name="widget_compass_preview_direction">East</string>
+
+    <!-- Live ringer sync -->
+    <string name="live_sync_title">Live sync</string>
+    <string name="live_sync_body">Keeps the ringer, battery and torch widgets correct the moment something changes — the volume keys, Do Not Disturb, plugging in a charger, the Quick Settings torch tile. Android only delivers those changes to a running process, so this keeps the background service alive while one of those widgets is pinned. Off by default; without it the ringer and torch update when you tap them and the battery every half hour.</string>
+    <string name="action_live_sync_enable">Turn on live sync</string>
+    <string name="action_live_sync_disable">Turn off live sync</string>
+    <string name="status_live_sync_on">Live sync is on. Ringer, battery and torch follow the phone.</string>
+    <string name="status_live_sync_off">Live sync is off. Ringer and torch update on tap, battery every 30 minutes.</string>
+
+    <!-- Notifications -->
+    <string name="action_grant_notifications">Allow notifications</string>
+    <string name="permission_notification_body">Android 13+ hides the background service notification without this. The service still runs; you just cannot see or reach it.</string>
+    <string name="status_notifications_ready">Notifications are allowed.</string>
+    <string name="status_notifications_needed">Notifications are blocked, so the service runs invisibly.</string>
 </resources>

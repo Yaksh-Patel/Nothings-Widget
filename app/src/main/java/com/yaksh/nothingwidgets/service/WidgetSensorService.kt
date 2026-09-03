@@ -1,16 +1,18 @@
 package com.yaksh.nothingwidgets.service
 
-import android.app.NotificationChannel
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.camera2.CameraManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -20,9 +22,14 @@ import com.yaksh.nothingwidgets.MainActivity
 import com.yaksh.nothingwidgets.R
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.CompassMath
+import com.yaksh.nothingwidgets.util.TorchController
+import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
+import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
 import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
+import com.yaksh.nothingwidgets.widget.SystemStateObserver
+import com.yaksh.nothingwidgets.widget.TorchWidgetProvider
 import com.yaksh.nothingwidgets.widget.WidgetPresence
 import com.yaksh.nothingwidgets.widget.WidgetRenderCoordinator
 
@@ -43,6 +50,12 @@ class WidgetSensorService : Service(), SensorEventListener {
     private lateinit var sensorThread: HandlerThread
     private lateinit var sensorHandler: Handler
 
+    /** Non-null only while live sync is wanted and this process is alive. */
+    private var stateObserver: BroadcastReceiver? = null
+
+    /** Mirrors torch changes made anywhere else — Quick Settings, another app. */
+    private var torchCallback: CameraManager.TorchCallback? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -59,8 +72,12 @@ class WidgetSensorService : Service(), SensorEventListener {
         }
 
         val sensorsRegistered = registerActiveSensors()
+        val stateObserverActive = syncStateObserver()
 
-        if (!sensorsRegistered) {
+        // The service can legitimately be running with no sensors at all — live ringer
+        // sync is a valid sole reason to stay up. Only give up when there is nothing to
+        // watch on either front.
+        if (!sensorsRegistered && !stateObserverActive) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -72,6 +89,12 @@ class WidgetSensorService : Service(), SensorEventListener {
 
     override fun onDestroy() {
         sensorManager.unregisterListener(this)
+        stateObserver?.let { unregisterReceiver(it) }
+        stateObserver = null
+        torchCallback?.let {
+            getSystemService(CameraManager::class.java).unregisterTorchCallback(it)
+        }
+        torchCallback = null
         if (::sensorThread.isInitialized) {
             sensorThread.quitSafely()
         }
@@ -105,6 +128,61 @@ class WidgetSensorService : Service(), SensorEventListener {
                 hasMagnetometerReading = true
                 publishFallbackHeading()
             }
+        }
+    }
+
+    /**
+     * Registers the ringer observer if a ringer widget is pinned, and tears it down when
+     * the last one is removed. Costs nothing extra whenever the service is already up for
+     * the steps or compass sensors.
+     *
+     * @return true if the observer is currently registered.
+     */
+    private fun syncStateObserver(): Boolean {
+        val wanted = WidgetPresence.hasRingerWidgets(this)
+        if (wanted && stateObserver == null) {
+            stateObserver = SystemStateObserver.register(this)
+            // Whatever changed while we were not listening, catch up now.
+            WidgetRenderCoordinator.updateProvider(this, RingerToggleWidgetProvider::class.java)
+        } else if (!wanted && stateObserver != null) {
+            unregisterReceiver(stateObserver)
+            stateObserver = null
+        }
+        return stateObserver != null
+    }
+
+    /**
+     * Keeps the cached torch state honest while this process is alive, so the widget
+     * follows the Quick Settings tile and not just its own taps. Registration delivers the
+     * current value immediately, which also corrects any drift from while we were gone.
+     */
+    private fun syncTorchCallback() {
+        val wanted = WidgetPresence.hasTorchWidgets(this) && TorchController.hasTorch(this)
+        val manager = getSystemService(CameraManager::class.java)
+
+        if (wanted && torchCallback == null) {
+            val cameraId = TorchController.torchCameraId(this)
+            val callback = object : CameraManager.TorchCallback() {
+                override fun onTorchModeChanged(id: String, enabled: Boolean) {
+                    if (id != cameraId) return
+                    if (WidgetPrefs.isTorchOn(this@WidgetSensorService) == enabled) return
+                    WidgetPrefs.setTorchOn(this@WidgetSensorService, enabled)
+                    WidgetRenderCoordinator.updateProvider(
+                        this@WidgetSensorService, TorchWidgetProvider::class.java
+                    )
+                    // The torch is one of the reasons this service stays up, so a change
+                    // to it can also mean the service is no longer needed. This matters on
+                    // restart in particular: the framework clears the torch when the
+                    // process that lit it dies, so the first callback after a restart is
+                    // usually "off" — correcting a cache that still said "on".
+                    SensorServiceController.sync(this@WidgetSensorService)
+                }
+            }
+            manager.registerTorchCallback(callback, sensorHandler)
+            torchCallback = callback
+        } else if (!wanted && torchCallback != null) {
+            manager.unregisterTorchCallback(torchCallback!!)
+            torchCallback = null
         }
     }
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The only widget here with a non-zero updatePeriodMillis. Battery level drifts on its
+    own with no broadcast we are allowed to hear from a manifest, so it needs a heartbeat.
+    30 minutes is the framework minimum; the alarm is inexact, batched with other alarms,
+    and never wakes the device. The transitions that actually change the widget's
+    appearance (plug in, unplug, low, okay) arrive immediately via SystemEventReceiver.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_battery_description"
+    android:initialLayout="@layout/widget_battery_2x2"
+    android:previewLayout="@layout/widget_battery_2x2"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen|keyguard" />

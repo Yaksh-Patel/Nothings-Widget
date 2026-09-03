@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nothing spacing rhythm, 8px base.
+      tight   4-8    related items
+      medium  16     grouped items
+      wide    32-48  section breaks
+      vast    64-96  major divisions
+
+    Radii never exceed 16dp on a card. The previous 28dp corners read as
+    Material You; Nothing's surfaces are close to square.
+-->
+<resources>
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">16dp</dimen>
+    <dimen name="space_lg">24dp</dimen>
+    <dimen name="space_xl">32dp</dimen>
+
+    <dimen name="radius_card">16dp</dimen>
+    <dimen name="radius_control">12dp</dimen>
+    <dimen name="hairline">1dp</dimen>
+</resources>

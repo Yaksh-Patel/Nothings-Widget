@@ -28,9 +28,30 @@ object WidgetPresence {
         return mgr.getAppWidgetIds(ComponentName(context, CompassWidgetProvider::class.java))
     }
 
-    fun fidgetIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
-        return mgr.getAppWidgetIds(ComponentName(context, FidgetSpinnerWidgetProvider::class.java))
+    fun clockIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
+        return mgr.getAppWidgetIds(ComponentName(context, ClockWidgetProvider::class.java))
     }
+
+    fun batteryIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
+        return mgr.getAppWidgetIds(ComponentName(context, BatteryWidgetProvider::class.java))
+    }
+
+    fun hasRingerWidgets(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): Boolean =
+        ringerIds(context, mgr).isNotEmpty()
+
+    fun torchIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
+        return mgr.getAppWidgetIds(ComponentName(context, TorchWidgetProvider::class.java))
+    }
+
+    fun storageIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
+        return mgr.getAppWidgetIds(ComponentName(context, StorageWidgetProvider::class.java))
+    }
+
+    fun hasTorchWidgets(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): Boolean =
+        torchIds(context, mgr).isNotEmpty()
+
+    fun hasBatteryWidgets(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): Boolean =
+        batteryIds(context, mgr).isNotEmpty()
 
     fun hasStepsWidgets(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): Boolean =
         stepsIds(context, mgr).isNotEmpty()
@@ -46,14 +67,11 @@ object WidgetPresence {
         val ringerIds: IntArray,
         val stepsIds: IntArray,
         val compassIds: IntArray,
-        val fidgetIds: IntArray
-    ) {
-        fun hasAny(): Boolean =
-            ringerIds.isNotEmpty() ||
-                stepsIds.isNotEmpty() ||
-                compassIds.isNotEmpty() ||
-                fidgetIds.isNotEmpty()
-    }
+        val clockIds: IntArray,
+        val batteryIds: IntArray,
+        val torchIds: IntArray,
+        val storageIds: IntArray
+    )
 
     fun allIds(context: Context): AllIds {
         val mgr = AppWidgetManager.getInstance(context)
@@ -61,7 +79,10 @@ object WidgetPresence {
             ringerIds = ringerIds(context, mgr),
             stepsIds = stepsIds(context, mgr),
             compassIds = compassIds(context, mgr),
-            fidgetIds = fidgetIds(context, mgr)
+            clockIds = clockIds(context, mgr),
+            batteryIds = batteryIds(context, mgr),
+            torchIds = torchIds(context, mgr),
+            storageIds = storageIds(context, mgr)
         )
     }
 }

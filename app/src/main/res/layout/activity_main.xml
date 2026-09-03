@@ -1,56 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nothing rhythm: 8px base spacing, hairline borders, radii <= 16dp, no gradients or
+    shadows. Hierarchy comes from scale and spacing — section labels are 11sp secondary,
+    body is 15sp primary, hero numerals are monospace. Two weights only.
+-->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/mainScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_app"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="22dp">
+        android:paddingHorizontal="@dimen/space_md"
+        android:paddingTop="@dimen/space_xl"
+        android:paddingBottom="@dimen/space_lg">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_status_chip"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="6dp"
+            android:letterSpacing="0.08"
+            android:paddingHorizontal="@dimen/space_sm"
+            android:paddingVertical="@dimen/space_xs"
             android:text="@string/hero_badge"
             android:textAllCaps="true"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/text_secondary"
             android:textSize="11sp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="@dimen/space_md"
             android:text="@string/hero_title"
-            android:textColor="@color/text_primary"
-            android:textSize="34sp"
+            android:textColor="@color/text_display"
+            android:textSize="32sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/space_sm"
             android:text="@string/hero_body"
             android:textColor="@color/text_secondary"
             android:textSize="15sp" />
 
+        <!-- ══ Step goal ══ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
+            android:layout_marginTop="@dimen/space_xl"
             android:background="@drawable/bg_panel"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="@dimen/space_md">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
                 android:text="@string/goal_title"
                 android:textAllCaps="true"
                 android:textColor="@color/text_secondary"
@@ -60,8 +69,9 @@
                 android:id="@+id/goalValue"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:textColor="@color/text_primary"
+                android:layout_marginTop="@dimen/space_md"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/text_display"
                 android:textSize="40sp"
                 android:textStyle="bold" />
 
@@ -69,14 +79,14 @@
                 android:id="@+id/goalSummary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/space_xs"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:text="@string/goal_body"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
@@ -85,95 +95,48 @@
                 android:id="@+id/goalSeekBar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:progressTint="@color/widget_signal"
-                android:thumbTint="@color/text_primary" />
+                android:layout_marginTop="@dimen/space_md"
+                android:progressTint="@color/text_primary"
+                android:thumbTint="@color/text_display" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="center_vertical"
+                android:layout_marginTop="@dimen/space_xs"
                 android:orientation="horizontal">
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:fontFeatureSettings="tnum"
                     android:text="@string/goal_range_low"
-                    android:textColor="@color/widget_muted"
+                    android:textColor="@color/text_disabled"
                     android:textSize="12sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
                     android:text="@string/goal_range_high"
-                    android:textColor="@color/widget_muted"
+                    android:textColor="@color/text_disabled"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
+        <!-- ══ Live status ══ -->
         <LinearLayout
-            android:id="@+id/stepsHistorySection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/space_md"
             android:background="@drawable/bg_panel"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="@dimen/space_md">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/history_title"
-                android:textAllCaps="true"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/historySummary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/historyAverage"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/historyBest"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <LinearLayout
-                android:id="@+id/stepsHistoryRows"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="vertical" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_panel"
-            android:orientation="vertical"
-            android:padding="20dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
                 android:text="@string/status_title"
                 android:textAllCaps="true"
                 android:textColor="@color/text_secondary"
@@ -183,8 +146,8 @@
                 android:id="@+id/ringerStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:textColor="@color/text_primary"
+                android:layout_marginTop="@dimen/space_md"
+                android:textColor="@color/text_display"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -192,7 +155,23 @@
                 android:id="@+id/policyStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/space_sm"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/liveSyncStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/notificationStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
@@ -200,7 +179,7 @@
                 android:id="@+id/stepsStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_sm"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
@@ -208,7 +187,7 @@
                 android:id="@+id/compassStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_sm"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
@@ -216,7 +195,7 @@
                 android:id="@+id/widgetStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_sm"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
@@ -224,7 +203,7 @@
                 android:id="@+id/serviceStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_sm"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
@@ -232,25 +211,67 @@
                 android:id="@+id/refreshButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:background="@drawable/bg_action_button_secondary"
                 android:minHeight="52dp"
+                android:stateListAnimator="@null"
                 android:text="@string/action_refresh"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary" />
         </LinearLayout>
 
+        <!-- ══ Live ringer sync ══ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/space_md"
             android:background="@drawable/bg_panel"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="@dimen/space_md">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:text="@string/live_sync_title"
+                android:textAllCaps="true"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:text="@string/live_sync_body"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/liveSyncButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:background="@drawable/bg_action_button_secondary"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_live_sync_enable"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary" />
+        </LinearLayout>
+
+        <!-- ══ Permissions ══ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:background="@drawable/bg_panel"
+            android:orientation="vertical"
+            android:padding="@dimen/space_md">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
                 android:text="@string/permissions_title"
                 android:textAllCaps="true"
                 android:textColor="@color/text_secondary"
@@ -259,7 +280,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:text="@string/permission_policy_body"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
@@ -268,17 +289,18 @@
                 android:id="@+id/notificationPolicyButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_sm"
                 android:background="@drawable/bg_action_button"
                 android:minHeight="52dp"
+                android:stateListAnimator="@null"
                 android:text="@string/action_grant_policy"
                 android:textAllCaps="false"
-                android:textColor="@color/app_background" />
+                android:textColor="@color/nothing_black" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:text="@string/permission_activity_body"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
@@ -287,25 +309,48 @@
                 android:id="@+id/activityPermissionButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_sm"
                 android:background="@drawable/bg_action_button"
                 android:minHeight="52dp"
+                android:stateListAnimator="@null"
                 android:text="@string/action_grant_activity"
                 android:textAllCaps="false"
-                android:textColor="@color/app_background" />
+                android:textColor="@color/nothing_black" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:text="@string/permission_notification_body"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/notificationPermissionButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_action_button"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_grant_notifications"
+                android:textAllCaps="false"
+                android:textColor="@color/nothing_black" />
         </LinearLayout>
 
+        <!-- ══ Pin widgets ══ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/space_md"
             android:background="@drawable/bg_panel"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="@dimen/space_md">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
                 android:text="@string/pin_title"
                 android:textAllCaps="true"
                 android:textColor="@color/text_secondary"
@@ -314,7 +359,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:text="@string/pin_body"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
@@ -323,10 +368,47 @@
                 android:id="@+id/pinRingerButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:background="@drawable/bg_action_button_secondary"
                 android:minHeight="52dp"
+                android:stateListAnimator="@null"
                 android:text="@string/action_pin_ringer"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary" />
+
+            <Button
+                android:id="@+id/pinTorchButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_action_button_secondary"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_pin_torch"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary" />
+
+            <Button
+                android:id="@+id/pinBatteryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_action_button_secondary"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_pin_battery"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary" />
+
+            <Button
+                android:id="@+id/pinStorageButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_action_button_secondary"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_pin_storage"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary" />
 
@@ -334,10 +416,23 @@
                 android:id="@+id/pinStepsButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_sm"
                 android:background="@drawable/bg_action_button_secondary"
                 android:minHeight="52dp"
+                android:stateListAnimator="@null"
                 android:text="@string/action_pin_steps"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary" />
+
+            <Button
+                android:id="@+id/pinClockButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_action_button_secondary"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_pin_clock"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary" />
 
@@ -345,37 +440,28 @@
                 android:id="@+id/pinCompassButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_sm"
                 android:background="@drawable/bg_action_button_secondary"
                 android:minHeight="52dp"
+                android:stateListAnimator="@null"
                 android:text="@string/action_pin_compass"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/pinFidgetButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:text="@string/action_pin_fidget"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary" />
         </LinearLayout>
 
+        <!-- ══ Battery note ══ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="24dp"
+            android:layout_marginTop="@dimen/space_md"
             android:background="@drawable/bg_panel"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="@dimen/space_md">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
                 android:text="@string/footnote_title"
                 android:textAllCaps="true"
                 android:textColor="@color/text_secondary"
@@ -384,7 +470,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:text="@string/footnote_body"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />

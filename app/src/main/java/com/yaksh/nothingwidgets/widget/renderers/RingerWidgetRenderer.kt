@@ -5,71 +5,75 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import android.media.AudioManager
+import android.provider.Settings
+import android.util.SizeF
 import android.widget.RemoteViews
 import com.yaksh.nothingwidgets.R
 import com.yaksh.nothingwidgets.util.AudioController
+import com.yaksh.nothingwidgets.util.RingerMode
+import com.yaksh.nothingwidgets.util.RingerSnapshot
 import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
 import com.yaksh.nothingwidgets.widget.WidgetActionReceiver
-import com.yaksh.nothingwidgets.widget.WidgetSizeResolver
 
 object RingerWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = RingerToggleWidgetProvider::class.java
 
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
-        // Always read a fresh snapshot to get the true device state.
+        // Always read a fresh snapshot — the mode can change from the hardware keys,
+        // from DND, or from another app, none of which route through this widget.
         val state = AudioController.snapshot(context)
-        val size = WidgetSizeResolver.resolve(appWidgetManager, appWidgetId)
-        val compact = size.widthCells == 1 && size.heightCells == 1
-        val audioManager = context.getSystemService(AudioManager::class.java)
-        val maxRingVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_RING).coerceAtLeast(1)
 
         val views = RemoteViews(
-            context.packageName,
-            if (compact) R.layout.widget_ringer_compact else R.layout.widget_ringer_expanded
-        ).apply {
-            // FIX (ux): Three visual states — ring, vibrate, silent — instead of two.
-            val backgroundRes = when {
-                state.isSilent  -> R.drawable.bg_widget_orb_alert
-                state.isVibrate -> R.drawable.bg_widget_orb_alert
-                else            -> R.drawable.bg_widget_orb
-            }
-
-            // FIX (ux): Reflect silent mode with its own icon.
-            // Add ic_ringer_silent (muted speaker) to res/drawable/ alongside the other ringer icons.
-            val iconRes = when {
-                state.isSilent -> R.drawable.ic_ringer_silent
-                state.isVibrate -> R.drawable.ic_ringer_vibrate
-                state.volume <= (maxRingVolume * 0.45f) -> R.drawable.ic_ringer_min
-                else -> R.drawable.ic_ringer_max
-            }
-
-            setImageViewResource(R.id.ringerIcon, iconRes)
-            setInt(R.id.ringerOrb, "setBackgroundResource", backgroundRes)
-
-            if (!compact) {
-                // FIX (ux): Show "Silent" label for the third state.
-                setTextViewText(
-                    R.id.ringerMode,
-                    when {
-                        state.isSilent  -> context.getString(R.string.silent_label)
-                        state.isVibrate -> context.getString(R.string.vibrate_label)
-                        else            -> context.getString(R.string.ring_label)
-                    }
-                )
-            }
-
-            val toggle = togglePendingIntent(context)
-            setOnClickPendingIntent(R.id.ringerOrb, toggle)
-            setOnClickPendingIntent(R.id.widgetRingerRoot, toggle)
-        }
+            mapOf(
+                SizeF(40f, 40f) to build(context, R.layout.widget_ringer_1x1, state, withLabel = false),
+                SizeF(110f, 40f) to build(context, R.layout.widget_ringer_2x1, state, withLabel = true),
+                SizeF(110f, 110f) to build(context, R.layout.widget_ringer_2x2, state, withLabel = true),
+            )
+        )
 
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }
 
-    private fun togglePendingIntent(context: Context): PendingIntent {
-        return PendingIntent.getBroadcast(
+    private fun build(
+        context: Context,
+        layoutId: Int,
+        state: RingerSnapshot,
+        withLabel: Boolean
+    ): RemoteViews = RemoteViews(context.packageName, layoutId).apply {
+        setImageViewResource(R.id.ringerIcon, iconFor(state))
+        setInt(R.id.ringerOrb, "setBackgroundResource", orbFor(state))
+
+        if (withLabel) {
+            setTextViewText(R.id.ringerMode, context.getString(labelFor(state.mode)))
+        }
+
+        setOnClickPendingIntent(R.id.ringerOrb, togglePendingIntent(context))
+        // Tapping the card anywhere but the orb opens system Sound settings, so the
+        // widget is a route into the real thing rather than a dead end.
+        setOnClickPendingIntent(R.id.widgetRingerRoot, soundSettingsPendingIntent(context))
+    }
+
+    private fun iconFor(state: RingerSnapshot): Int = when {
+        state.mode == RingerMode.SILENT -> R.drawable.ic_ringer_silent
+        state.mode == RingerMode.VIBRATE -> R.drawable.ic_ringer_vibrate
+        state.isQuiet -> R.drawable.ic_ringer_min
+        else -> R.drawable.ic_ringer_max
+    }
+
+    /** Red ring only for silent — the one genuinely "you will miss a call" state. */
+    private fun orbFor(state: RingerSnapshot): Int =
+        if (state.mode == RingerMode.SILENT) R.drawable.bg_widget_orb_alert
+        else R.drawable.bg_widget_orb
+
+    private fun labelFor(mode: RingerMode): Int = when (mode) {
+        RingerMode.SILENT -> R.string.silent_label
+        RingerMode.VIBRATE -> R.string.vibrate_label
+        RingerMode.NORMAL -> R.string.ring_label
+    }
+
+    private fun togglePendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
             context,
             200,
             Intent(context, WidgetActionReceiver::class.java).apply {
@@ -77,5 +81,14 @@ object RingerWidgetRenderer : WidgetRenderer {
             },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-    }
+
+    private fun soundSettingsPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            201,
+            Intent(Settings.ACTION_SOUND_SETTINGS).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
 }

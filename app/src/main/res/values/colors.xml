@@ -1,17 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nothing OS palette.
+
+    Neutral greys only — no blue tint. The previous palette (#090A0D / #111318 /
+    #272B35) was blue-shifted charcoal, which reads as Material You rather than
+    Nothing. Nothing's system is monochrome, and #D71921 is reserved strictly for
+    active or urgent state. It is never decoration.
+-->
 <resources>
-    <color name="app_background">#090A0D</color>
-    <color name="panel_background">#111318</color>
-    <color name="panel_highlight">#161920</color>
-    <color name="panel_stroke">#272B35</color>
-    <color name="text_primary">#F7F7F5</color>
-    <color name="text_secondary">#B1B5BF</color>
-    <color name="widget_surface">#111318</color>
-    <color name="widget_muted">#8E95A2</color>
-    <color name="widget_track">#242934</color>
-    <color name="widget_track_muted">#1C2028</color>
-    <color name="widget_signal">#FF5D5D</color>
-    <color name="widget_orb">#1B2029</color>
-    <color name="widget_orb_alert">#2C171A</color>
-    <color name="widget_orb_alert_stroke">#84484F</color>
+    <!-- Surfaces -->
+    <color name="nothing_black">#000000</color>
+    <color name="nothing_surface">#111111</color>
+    <color name="nothing_surface_raised">#1A1A1A</color>
+    <color name="nothing_border">#2A2A2A</color>
+
+    <!-- Text, by opacity step: 100 / 90 / 60 / 40 -->
+    <color name="text_display">#FFFFFF</color>
+    <color name="text_primary">#E8E8E8</color>
+    <color name="text_secondary">#999999</color>
+    <color name="text_disabled">#666666</color>
+
+    <!-- Accent. Active / urgent only. -->
+    <color name="nothing_red">#D71921</color>
+
+    <!-- Dot-matrix ring. Differentiates by opacity, not hue. -->
+    <color name="dot_active">#E8E8E8</color>
+    <color name="dot_head">#D71921</color>
+    <color name="dot_track">#2A2A2A</color>
+    <color name="dot_track_muted">#1A1A1A</color>
 </resources>

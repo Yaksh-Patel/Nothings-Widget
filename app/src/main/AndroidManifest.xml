@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-feature
+        android:name="android.hardware.camera.flash"
+        android:required="false" />
+    <uses-feature
         android:name="android.hardware.sensor.stepcounter"
         android:required="false" />
     <uses-feature
@@ -18,8 +21,25 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!--
+        Without this the foreground-service notification is suppressed on Android 13+.
+        The service still runs, but invisibly, with no way for the user to understand
+        why a sensor service is alive or to reach the app from it.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!--
+        Package-visibility filtering (API 30+) hides other apps unless declared. The clock
+        widget asks whether anything handles ACTION_SHOW_ALARMS before pointing its tap
+        there; without this it would always see "nothing installed".
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"
@@ -64,6 +84,50 @@
         </receiver>
 
         <receiver
+            android:name=".widget.StorageWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/storage_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TorchWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/torch_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BatteryWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/battery_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.ClockWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/clock_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.StepsWidgetProvider"
             android:exported="false">
             <intent-filter>
@@ -85,27 +149,13 @@
                 android:resource="@xml/compass_widget_info" />
         </receiver>
 
-        <receiver
-            android:name=".widget.FidgetSpinnerWidgetProvider"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/fidget_spinner_widget_info" />
-        </receiver>
-
         <!--
-            FIX (security): Added android:exported="false" explicitly.
-            Although API 32+ defaults to not-exported when no intent-filter is present,
-            being explicit documents intent and prevents accidental regression if a filter
-            is ever added. No third-party app should be able to spoof a ringer toggle.
+            Explicitly not exported. API 32+ defaults to this when no intent-filter is
+            present, but stating it prevents a regression if a filter is ever added.
         -->
         <receiver
             android:name=".widget.WidgetActionReceiver"
-            android:exported="false"
-            android:permission="com.yaksh.nothingwidgets.permission.WIDGET_ACTION" />
+            android:exported="false" />
 
         <receiver
             android:name=".widget.SystemEventReceiver"

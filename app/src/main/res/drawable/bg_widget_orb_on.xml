@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    An active toggle inverts rather than turning red: red is reserved for urgent state, and
+    a torch being on is active, not alarming. A filled orb with a dark glyph reads as "on"
+    at a glance and stays inside the monochrome system.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/text_display" />
+</shape>

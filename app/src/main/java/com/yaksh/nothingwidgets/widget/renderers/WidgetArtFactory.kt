@@ -4,109 +4,125 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import com.yaksh.nothingwidgets.R
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/**
+ * Draws the dot-matrix motif.
+ *
+ * The previous cache was a single global slot keyed on the widget's own dp size, which
+ * meant two Steps widgets at different sizes evicted each other on every sensor tick —
+ * allocating every time, which is the exact case the cache existed to prevent. It also
+ * called `recycle()` on eviction, on a bitmap a previously-built RemoteViews could still
+ * hold a local reference to.
+ *
+ * Now: bitmaps are drawn at one of a handful of fixed nominal sizes (the caller passes the
+ * size bucket, not the live widget dimensions), the key is what actually changes the
+ * pixels, and eviction just drops the reference and lets GC do its job.
+ */
 object WidgetArtFactory {
+
+    /**
+     * How a dot ring is coloured. Red is state, never decoration, so [ALERT] is the only
+     * style that floods it — used when the value itself is the problem (a nearly flat
+     * battery), not merely to draw the eye.
+     */
+    enum class DotRingStyle {
+        /** Filled dots at full weight, with the leading dot accented to mark the live value. */
+        PROGRESS,
+
+        /** Filled dots at full weight, no accent. */
+        SOLID,
+
+        /** Filled dots in the accent colour. Urgent state only. */
+        ALERT,
+    }
 
     private const val DOT_COUNT = 64
 
-    // FIX (perf): Cache the last rendered bitmap so we don't allocate on every sensor tick.
-    // The cache is invalidated when any input that affects rendering changes.
-    private var cachedBitmap: Bitmap? = null
-    private var cachedWidthDp: Int = -1
-    private var cachedHeightDp: Int = -1
-    private var cachedProgress: Float = -1f
-    private var cachedEnabled: Boolean? = null
+    /**
+     * Rendered side is capped: 64 small dots do not need a 3x-density canvas, and the
+     * bitmap crosses a binder boundary on every update. 320px keeps each bitmap around
+     * 400 KB, well inside the RemoteViews bitmap budget, and `scaleType="fitCenter"`
+     * handles the rest.
+     */
+    private const val MAX_SIDE_PX = 320
 
-    // Granularity threshold: only re-draw when progress changes by more than 1 dot's worth
-    // (1/DOT_COUNT ≈ 1.6 %). Smooths out sensor noise without making the ring feel laggy.
-    private val progressGranularity = 1f / DOT_COUNT
+    private const val CACHE_ENTRIES = 8
 
-    fun createStepProgressBitmap(
+    /** Access-ordered LRU. Keyed on everything that changes a pixel, and nothing else. */
+    private val cache = object : LinkedHashMap<String, Bitmap>(CACHE_ENTRIES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>): Boolean =
+            size > CACHE_ENTRIES
+    }
+
+    /**
+     * @param sideDp nominal side of the size bucket this widget landed in, not its live size.
+     * @param progress 0..1, quantised to [DOT_COUNT] steps by the cache key.
+     */
+    fun dotRingBitmap(
         context: Context,
-        widthDp: Int,
-        heightDp: Int,
+        sideDp: Int,
         progress: Float,
-        enabled: Boolean
+        enabled: Boolean,
+        style: DotRingStyle = DotRingStyle.PROGRESS
     ): Bitmap {
-        val clampedProgress = progress.coerceIn(0f, 1f)
+        val clamped = progress.coerceIn(0f, 1f)
+        val rawActiveDots = (DOT_COUNT * clamped).roundToInt()
+        // Any non-zero progress lights at least one dot, so the ring never reads as "off"
+        // when the user has actually walked.
+        val activeDots = if (enabled && clamped > 0f) rawActiveDots.coerceAtLeast(1) else rawActiveDots
 
-        // Return the cached bitmap if nothing meaningful has changed.
-        val progressChanged = cachedProgress < 0f ||
-            kotlin.math.abs(clampedProgress - cachedProgress) >= progressGranularity
-        if (!progressChanged &&
-            cachedWidthDp == widthDp &&
-            cachedHeightDp == heightDp &&
-            cachedEnabled == enabled
-        ) {
-            cachedBitmap?.let { return it }
-        }
+        val key = "$sideDp:$activeDots:$enabled:$style"
+        cache[key]?.let { return it }
 
-        val bitmap = renderBitmap(context, widthDp, heightDp, clampedProgress, enabled)
-
-        // Recycle the old cached bitmap before replacing it to help the GC.
-        cachedBitmap?.recycle()
-        cachedBitmap = bitmap
-        cachedWidthDp = widthDp
-        cachedHeightDp = heightDp
-        cachedProgress = clampedProgress
-        cachedEnabled = enabled
-
+        val bitmap = renderDotRing(context, sideDp, activeDots, enabled, style)
+        cache[key] = bitmap
         return bitmap
     }
 
-    /** Clears the cache. Call when the widget is removed or the process is cleaning up. */
-    fun clearCache() {
-        cachedBitmap?.recycle()
-        cachedBitmap = null
-        cachedWidthDp = -1
-        cachedHeightDp = -1
-        cachedProgress = -1f
-        cachedEnabled = null
-    }
-
-    private fun renderBitmap(
+    private fun renderDotRing(
         context: Context,
-        widthDp: Int,
-        heightDp: Int,
-        progress: Float,
-        enabled: Boolean
+        sideDp: Int,
+        activeDots: Int,
+        enabled: Boolean,
+        style: DotRingStyle
     ): Bitmap {
         val density = context.resources.displayMetrics.density
-        val widthPx = (widthDp * density).roundToInt().coerceAtLeast(1)
-        val heightPx = (heightDp * density).roundToInt().coerceAtLeast(1)
-        val sidePx = min(widthPx, heightPx).coerceAtLeast(1)
+        val sidePx = (sideDp * density).roundToInt().coerceIn(1, MAX_SIDE_PX)
+
         val bitmap = Bitmap.createBitmap(sidePx, sidePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val side = sidePx.toFloat()
-        val radius = (side * 0.402f).coerceAtLeast(12f)
-        val dotRadius = (side * 0.0175f).coerceIn(1.8f, 4.1f)
-        val centerX = side / 2f
-        val centerY = side / 2f
-        val rawActiveDots = (DOT_COUNT * progress).roundToInt()
-        val activeDots = if (enabled && progress > 0f) rawActiveDots.coerceAtLeast(1) else rawActiveDots
+        val radius = side * 0.402f
+        val dotRadius = (side * 0.0175f).coerceAtLeast(1.5f)
+        val center = side / 2f
 
-        val activePaint = paint(context.getColor(com.yaksh.nothingwidgets.R.color.text_primary))
-        val accentPaint = paint(context.getColor(com.yaksh.nothingwidgets.R.color.widget_signal))
-        val inactivePaint = paint(
-            if (enabled) {
-                context.getColor(com.yaksh.nothingwidgets.R.color.widget_track)
-            } else {
-                context.getColor(com.yaksh.nothingwidgets.R.color.widget_track_muted)
-            }
+        val activePaint = paint(
+            context.getColor(
+                if (style == DotRingStyle.ALERT) R.color.dot_head else R.color.dot_active
+            )
+        )
+        val headPaint = when (style) {
+            DotRingStyle.PROGRESS -> paint(context.getColor(R.color.dot_head))
+            DotRingStyle.SOLID, DotRingStyle.ALERT -> activePaint
+        }
+        val trackPaint = paint(
+            context.getColor(
+                if (enabled) R.color.dot_track else R.color.dot_track_muted
+            )
         )
 
         for (index in 0 until DOT_COUNT) {
-            val angle = Math.toRadians((-90.0) + ((360.0 / DOT_COUNT) * index))
-            val x = centerX + (radius * cos(angle)).toFloat()
-            val y = centerY + (radius * sin(angle)).toFloat()
+            val angle = Math.toRadians(-90.0 + (360.0 / DOT_COUNT) * index)
+            val x = center + (radius * cos(angle)).toFloat()
+            val y = center + (radius * sin(angle)).toFloat()
             val dotPaint = when {
                 index < activeDots - 1 -> activePaint
-                index == activeDots - 1 && enabled -> accentPaint
-                else -> inactivePaint
+                index == activeDots - 1 && enabled -> headPaint
+                else -> trackPaint
             }
             canvas.drawCircle(x, y, dotRadius, dotPaint)
         }
@@ -114,11 +130,8 @@ object WidgetArtFactory {
         return bitmap
     }
 
-    private fun paint(color: Int): Paint {
-        return Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            this.color = color
-        }
+    private fun paint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        this.color = color
     }
-
 }

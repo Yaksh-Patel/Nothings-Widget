@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Sizing is expressed in cells (targetCellWidth/Height, API 31+) with dp as the
+    legacy fallback. The previous maxResizeWidth/Height of 110dp hard-capped the
+    widget at ~2 cells, which fought the larger layouts that already existed.
+    There is no max now: the responsive RemoteViews map picks a layout at every size.
+-->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:description="@string/widget_ringer_title"
-    android:initialLayout="@layout/widget_ringer_compact"
-    android:maxResizeHeight="110dp"
-    android:maxResizeWidth="110dp"
-    android:minHeight="40dp"
-    android:minResizeHeight="40dp"
-    android:minResizeWidth="40dp"
+    android:description="@string/widget_ringer_description"
+    android:initialLayout="@layout/widget_ringer_1x1"
+    android:previewLayout="@layout/widget_ringer_2x2"
     android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
     android:resizeMode="horizontal|vertical"
-    android:targetCellHeight="1"
     android:targetCellWidth="1"
+    android:targetCellHeight="1"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

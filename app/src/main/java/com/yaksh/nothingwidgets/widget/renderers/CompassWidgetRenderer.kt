@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.util.SizeF
 import android.widget.RemoteViews
 import com.yaksh.nothingwidgets.MainActivity
 import com.yaksh.nothingwidgets.R
@@ -12,86 +13,66 @@ import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.CompassMath
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
-import com.yaksh.nothingwidgets.widget.WidgetSizeResolver
 
 object CompassWidgetRenderer : WidgetRenderer {
 
     override val providerClass: Class<out AppWidgetProvider> = CompassWidgetProvider::class.java
 
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
-        val size = WidgetSizeResolver.resolve(appWidgetManager, appWidgetId)
-        val expanded = size.isAtLeast(2, 2)
         val snapshot = WidgetPrefs.currentCompass(context)
         val hasSensor = SensorServiceController.hasCompassSupport(context)
 
-        // FIX (ux): Distinguish three compass states:
-        //   1. No sensor hardware — show placeholder.
-        //   2. Sensor exists but no reading yet (updatedAt == 0L) — show calibrating state
-        //      with a visually distinct needle so the user knows to wave the phone.
-        //   3. Normal — show live heading.
+        // Three states: no hardware, hardware but no reading yet, live.
         val isCalibrating = hasSensor && snapshot.updatedAt == 0L
-        val degrees = when {
-            !hasSensor     -> 0
-            isCalibrating  -> 0
-            else           -> snapshot.degrees
+        val degrees = if (!hasSensor || isCalibrating) 0 else snapshot.degrees
+
+        val degreesText = when {
+            !hasSensor -> context.getString(R.string.widget_compass_placeholder)
+            isCalibrating -> context.getString(R.string.widget_compass_calibrating)
+            else -> context.getString(R.string.widget_compass_degrees, degrees)
         }
-        val shortCardinal = when {
-            !hasSensor    -> "N"
-            isCalibrating -> "—"
-            else          -> snapshot.cardinal
-        }
-        val longCardinal = if (!hasSensor || isCalibrating) {
-            shortCardinal
-        } else {
-            CompassMath.longCardinal(shortCardinal)
+        val directionText = when {
+            !hasSensor -> context.getString(R.string.widget_compass_sensor_short)
+            isCalibrating -> context.getString(R.string.widget_compass_calibrating_short)
+            else -> CompassMath.longCardinal(snapshot.cardinal)
         }
 
         val views = RemoteViews(
-            context.packageName,
-            if (expanded) R.layout.widget_compass_expanded else R.layout.widget_compass_compact
-        ).apply {
-            // Rotate the dial opposite the device heading so N stays pointed at true north.
-            // The needle stays fixed and represents the top/head of the phone.
-            setFloat(R.id.compassDial, "setRotation", -degrees.toFloat())
-            setFloat(R.id.compassNeedle, "setRotation", 0f)
-            setFloat(
-                R.id.compassDial,
-                "setAlpha",
-                if (isCalibrating) 0.35f else 1.0f
+            mapOf(
+                SizeF(40f, 40f) to build(context, R.layout.widget_compass_1x1, degrees, isCalibrating, degreesText, directionText, withText = false),
+                SizeF(110f, 110f) to build(context, R.layout.widget_compass_2x2, degrees, isCalibrating, degreesText, directionText, withText = true),
             )
-            setFloat(
-                R.id.compassNeedle,
-                "setAlpha",
-                if (isCalibrating) 0.35f else 1.0f
-            )
-
-            if (expanded) {
-                setTextViewText(
-                    R.id.compassDegrees,
-                    when {
-                        !hasSensor    -> context.getString(R.string.widget_compass_placeholder)
-                        isCalibrating -> context.getString(R.string.widget_compass_calibrating)
-                        else          -> context.getString(R.string.widget_compass_degrees, degrees)
-                    }
-                )
-                setTextViewText(
-                    R.id.compassDirection,
-                    when {
-                        !hasSensor    -> context.getString(R.string.widget_compass_sensor_short)
-                        isCalibrating -> context.getString(R.string.widget_compass_calibrating_short)
-                        else          -> longCardinal
-                    }
-                )
-            }
-
-            setOnClickPendingIntent(R.id.widgetCompassRoot, openAppPendingIntent(context))
-        }
+        )
 
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }
 
-    private fun openAppPendingIntent(context: Context): PendingIntent {
-        return PendingIntent.getActivity(
+    private fun build(
+        context: Context,
+        layoutId: Int,
+        degrees: Int,
+        isCalibrating: Boolean,
+        degreesText: String,
+        directionText: String,
+        withText: Boolean
+    ): RemoteViews = RemoteViews(context.packageName, layoutId).apply {
+        // Negated: `degrees` is the device heading (0 = facing north), so to keep the red
+        // arm pointing at true north the needle must rotate *against* the heading. The
+        // previous code rotated by +degrees, which mirrored the needle about the N-S axis
+        // and pointed it east when you faced west.
+        setFloat(R.id.compassNeedle, "setRotation", -degrees.toFloat())
+        setFloat(R.id.compassNeedle, "setAlpha", if (isCalibrating) 0.35f else 1.0f)
+
+        if (withText) {
+            setTextViewText(R.id.compassDegrees, degreesText)
+            setTextViewText(R.id.compassDirection, directionText)
+        }
+
+        setOnClickPendingIntent(R.id.widgetCompassRoot, openAppPendingIntent(context))
+    }
+
+    private fun openAppPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getActivity(
             context,
             102,
             Intent(context, MainActivity::class.java).apply {
@@ -99,5 +80,4 @@ object CompassWidgetRenderer : WidgetRenderer {
             },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-    }
 }

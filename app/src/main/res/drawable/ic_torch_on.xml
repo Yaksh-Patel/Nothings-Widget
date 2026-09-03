@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark glyph for the inverted "on" orb, with the beam drawn out of the head. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M8,7H16V9.5L14,12V21A1,1 0 0 1 13,22H11A1,1 0 0 1 10,21V12L8,9.5Z"
+        android:strokeColor="@color/nothing_black"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M8,9.5H16"
+        android:strokeColor="@color/nothing_black"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M12,4.5V2M8.5,5.5L7,3.8M15.5,5.5L17,3.8"
+        android:strokeColor="@color/nothing_black"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.5" />
+</vector>

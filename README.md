@@ -24,39 +24,53 @@ sparse. Built for Android 12+.
 
 | Widget | What it does |
 |---|---|
+| **Clock** | Time and date across four faces. Hour at full weight, minute at 60 % — hierarchy by opacity, not size. |
+| **Battery** | Charge on the shared dot ring. Three states: charging, plugged-but-idle, on battery — and red only when the level is genuinely low. |
+| **Torch** | Flashlight toggle. Inverts to a filled orb when on, rather than turning red. Holds the service while lit, because Android puts the torch out when the process that lit it dies. |
+| **Storage** | Free space on the shared dot ring. Red when nearly full. |
 | **Ringer** | One-tap cycle through ring / vibrate / silent, with the current mode drawn as a live orb. Turns red on silent. |
 | **Steps** | Daily step count against a goal you set in-app, rendered as a dot-matrix progress ring. |
 | **Compass** | Live heading with a drawn dial and needle. |
 
-Each widget ships **compact and expanded layouts** and picks between them based on the
-size of the slot it lands in — not a fixed 2×2 assumption.
+Each widget ships **several layouts** and hands the whole set to the OS as a responsive
+`RemoteViews` map, so Android picks the right one per slot and re-picks on resize — no
+cell arithmetic, no fixed 2×2 assumption.
 
 ## How it's built
 
-Deliberately plain Android. No Compose, no Glance, no DI framework — the only dependency
-is `androidx.appcompat`. Classic `RemoteViews` widgets with the visuals drawn onto bitmaps
-at render time.
+Deliberately plain Android. No Compose, no Glance, no DI framework, and **no dependencies
+at all** — not even `androidx`. Classic `RemoteViews` widgets with the visuals drawn onto
+bitmaps at render time. The release APK is **~100 KB**.
 
 ```
 widget/
 ├── BaseNothingWidgetProvider     shared AppWidgetProvider behaviour
-├── CompassWidgetProvider         ┐
-├── StepsWidgetProvider           ├─ one provider per widget type
+├── BatteryWidgetProvider         ┐
+├── ClockWidgetProvider           │
+├── TorchWidgetProvider           │
+├── StorageWidgetProvider         │
+├── CompassWidgetProvider         ├─ one provider per widget type
+├── StepsWidgetProvider           │
 ├── RingerToggleWidgetProvider    ┘
 ├── WidgetRenderCoordinator       decides what needs redrawing, and when
-├── WidgetSizeResolver            slot dimensions → compact vs expanded layout
 ├── WidgetPresence                tracks which widgets are actually pinned
+├── SystemStateObserver           live ringer/volume/battery sync (opt-in)
 ├── SensorServiceController       starts/stops the sensor stream on demand
 └── renderers/
     ├── WidgetRenderer            renderer interface
-    ├── CompassWidgetRenderer     ┐
-    ├── StepsWidgetRenderer       ├─ one renderer per widget type
+    ├── BatteryWidgetRenderer     ┐
+    ├── ClockWidgetRenderer       │
+    ├── TorchWidgetRenderer       │
+    ├── StorageWidgetRenderer     │
+    ├── CompassWidgetRenderer     ├─ one renderer per widget type
+    ├── StepsWidgetRenderer       │
     ├── RingerWidgetRenderer      ┘
     └── WidgetArtFactory          canvas drawing (dot rings, dials, needles)
 
 service/WidgetSensorService       foreground service for live sensor data
 data/WidgetPrefs                  SharedPreferences-backed settings
-util/                             CompassMath, AudioController, Haptics
+util/                             CompassMath, AudioController, BatteryReader,
+                                  TorchController, StorageReader, Haptics
 ```
 
 Two things worth calling out, because they're where the naive version falls over:
@@ -65,8 +79,18 @@ Two things worth calling out, because they're where the naive version falls over
   steps or compass widget is actually pinned; if neither is, the sensor service stops.
   No permanent battery tax for a widget nobody added.
 - **`WidgetArtFactory` caches its bitmaps.** Sensor ticks arrive far faster than the
-  display meaningfully changes, so redraws are gated on the progress moving by at least
-  one dot (~1.6%). Without this, every tick allocated a fresh bitmap.
+  display meaningfully changes, so the cache is keyed on the lit-dot count rather than the
+  raw float — a tick that doesn't move a dot is free. It's a bounded LRU, so two widgets at
+  different sizes coexist instead of evicting each other every frame.
+- **The clock costs nothing.** It is built from `TextClock`, which ticks inside the host
+  process and re-formats on the minute, so there is no service, no alarm, and no
+  `updatePeriodMillis`. Its renderer runs once on placement to attach a click target and
+  then never again.
+- **Live sync is opt-in.** `RINGER_MODE_CHANGED` is an implicit broadcast, so a
+  manifest receiver never sees it on API 26+ — and neither do the power broadcasts, which
+  was verified rather than assumed. Staying in sync means keeping a process alive, and
+  that's the user's call to make, not a default. Off, the ringer is correct on tap and the
+  battery every half hour; on, both follow the phone immediately.
 
 ## Build
 
@@ -87,10 +111,19 @@ time you tap it.
 `local.properties`, `app/build/`, and `.gradle/` are intentionally untracked; your SDK
 path is your own.
 
+## Design
+
+Monochrome, on Nothing's tokens: `#000000` / `#111111` surfaces, neutral greys at 100 /
+90 / 60 / 40 % opacity steps, and `#D71921` reserved strictly for active or urgent state.
+Flat surfaces, hairline borders, radii capped at 16dp, no gradients or shadows. Hierarchy
+comes from scale and spacing rather than colour. Numerals are monospace; the dot-matrix
+ring is drawn, not fonted.
+
 ## Status
 
 Working and in daily use. The renderer layer is split per widget specifically so adding
-another surface is a small, contained change rather than a refactor.
+another surface is a small, contained change rather than a refactor. See
+[ROADMAP.md](ROADMAP.md) for the widget backlog and the audit it came from.
 
 ## License
 

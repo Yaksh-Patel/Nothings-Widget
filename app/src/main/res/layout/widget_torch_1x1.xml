@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widgetTorchRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_card"
+    android:padding="@dimen/space_sm">
+
+    <FrameLayout
+        android:id="@+id/torchOrb"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_widget_orb">
+
+        <ImageView
+            android:id="@+id/torchIcon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/widget_torch_description"
+            android:src="@drawable/ic_torch_off" />
+    </FrameLayout>
+</FrameLayout>

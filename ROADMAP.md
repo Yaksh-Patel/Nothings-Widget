@@ -1,0 +1,691 @@
+# Nothing Widgets — Audit & Roadmap
+
+Written 2026-09-02. Baseline commit `2a77cff` + uncommitted working tree.
+
+> **Slice 1 is done** — sections 1-4 and 6, across the three original widgets. See
+> [§8](#8-slice-1-what-shipped).
+>
+> **Tier 1 #2 (Clock)** — [§9](#9-tier-1-2-clock). **Tier 1 #3 (Battery)** — [§10](#10-tier-1-3-battery).
+> **Tier 1 #4 (Torch)** — [§11](#11-tier-1-4-torch). **Tier 1 #5 (Storage)** — [§12](#12-tier-1-5-storage).
+> **Tier 1 is complete.** Next: Tier 2, starting with Weather.
+
+---
+
+## 0. State of the repo when this audit started
+
+**The app did not compile.** Three separate blockers in the uncommitted working tree:
+
+| # | File | Problem |
+|---|---|---|
+| 1 | `widget/SensorServiceController.kt` + `DefaultSensorServiceController.kt` | `object SensorServiceController : SensorServiceController by instance` — an object delegating to its own member property, sharing a name with the interface it implements. Crashed the Kotlin compiler outright: `AssertionError: Recursion detected on input: sync`. |
+| 2 | `renderers/RingerWidgetRenderer.kt` | References `R.drawable.ic_ringer_silent`, which was deleted from `res/drawable/`. |
+| 3 | `renderers/WidgetArtFactory.kt` | `private val progressGranularity = 1f / DOT_COUNT` initialised before `private const val DOT_COUNT = 64` was declared. Forward reference — `Variable 'DOT_COUNT' must be initialized`. |
+
+All three are fixed. `assembleDebug` and `assembleRelease` are green.
+
+The interface/impl split for `SensorServiceController` existed purely as a "test seam", but
+`app/src/` contains no `test/` or `androidTest/` directory — there are no tests to seam for. It
+was collapsed back to a single `object`.
+
+---
+
+## 1. Size — what was found and what was banked
+
+### Banked: dropping AppCompat
+
+`androidx.appcompat` was the app's **only** dependency, and `MainActivity` used exactly one thing
+from it: the name `AppCompatActivity`. No `AppCompatDelegate`, no `Toolbar`, no
+`ActionBarDrawerToggle`, no backported theming, no `ViewCompat` — verified by grepping every
+`androidx.` reference in the source tree (3 hits, all in `MainActivity.kt`, two of them comments).
+
+Swapped to `android.app.Activity` + `@android:style/Theme.Material.NoActionBar`. minSdk is 31, so
+vector drawables, runtime permissions, and Material theming are all native.
+
+| | Before | After | Change |
+|---|---|---|---|
+| Release APK | 1,038,194 B (1.01 MB) | **71,576 B (70 KB)** | **−93.1%** |
+| Files in APK | 450 | 42 | −91% |
+| `classes.dex` | 559,720 B | ~30 KB | −95% |
+| `resources.arsc` | 279,132 B | 10,704 B | −96% |
+
+AppCompat's `resources.arsc` bloat is its theme/style tables replicated per API level, plus ~40
+nine-patch PNGs — none of which this app renders.
+
+### Remaining size work (not yet done)
+
+- `resConfigs("en")` + `androidResources { generateLocaleConfig = false }`.
+- Unused drawables: `bg_compass_dial`, `bg_widget_circle`, `bg_widget_circle_alert` — defined,
+  referenced nowhere.
+- `WidgetArtFactory.clearCache()` — defined, called nowhere. Dead.
+- `RingerSnapshot.hasPolicyAccess` and `.toggleFailed` — both written, never read. `toggle()`'s
+  return value is discarded at its only call site (`WidgetActionReceiver`).
+- `WidgetSizeResolver` can be deleted entirely — see §4.
+
+---
+
+## 2. Correctness bugs found (beyond the compile blockers)
+
+**a. `WidgetArtFactory`'s bitmap cache is a single global slot.**
+Cache key is `(widthDp, heightDp, progress, enabled)`. Pin two Steps widgets at different sizes and
+every render misses — each one evicts the other, so the cache allocates on *every* tick instead of
+never. Exactly the case it was written to prevent. Worse, eviction calls `.recycle()` on a bitmap
+that a previously-built `RemoteViews` may still hold a local reference to. Needs to be keyed per
+`appWidgetId`, and the `recycle()` dropped.
+
+**b. `WidgetSizeResolver` combines mismatched dimensions.**
+It reads `OPTION_APPWIDGET_MAX_WIDTH` × `OPTION_APPWIDGET_MAX_HEIGHT`. But `MAX_WIDTH` is the
+*landscape* width and `MAX_HEIGHT` is the *portrait* height — the widget is never that big in
+either orientation. The correct pairs are portrait `MIN_WIDTH × MAX_HEIGHT` and landscape
+`MAX_WIDTH × MIN_HEIGHT`. Result: a 1×1 slot reports enough room for the expanded layout, which
+then clips. This is a direct cause of the "weird design" on small slots.
+
+**c. `cellsFor()` uses the pre-Android-12 `(dp + 30) / 70` cell formula.**
+Modern launchers — Pixel 9's included — do not use 70dp cells. Cell counts are wrong on most
+current devices.
+
+**d. `RingerSnapshot.isVibrate` is `ringerMode != RINGER_MODE_NORMAL || volume == 0`.**
+That is `true` when the phone is *silent*, and `true` when the phone is in normal mode with the
+ring volume merely at zero. Every current call site happens to test `isSilent` first so nothing
+misrenders today, but it is a landmine for every widget added next.
+
+**e. The ringer widget only updates when you tap it.**
+Nothing listens for `AudioManager.RINGER_MODE_CHANGED_ACTION` or
+`VOLUME_CHANGED_ACTION`. Change the volume with the hardware keys, or let DND flip the mode, and
+the widget shows a stale icon until tapped. This is the single biggest reason it doesn't "feel
+integrated with the phone" (ask #4).
+
+**f. `AudioController.toggle()` sets ring volume to 0 *and then* sets `RINGER_MODE_VIBRATE`.**
+On Android, driving the ring stream to 0 already flips ringer mode by itself (to vibrate or silent,
+device-dependent). Doing both is redundant and races the framework. The restore path then reads
+`readLastRingVolume`, which may itself have been persisted as 0.
+
+**g. No `POST_NOTIFICATIONS` permission.**
+Not in the manifest, never requested. On Android 13+ the foreground-service notification is
+therefore suppressed. The service still runs — but silently, with no user-visible affordance, and
+no way for the user to understand why a sensor service is alive.
+
+**h. Stale copy.** `strings.xml` still advertises "new toys like a clock or fidget spinner"; the
+fidget spinner widget was deleted in the working tree.
+
+**i. Non-bug, but misleading:** `WidgetActionReceiver` declares
+`android:permission="…WIDGET_ACTION"` in the manifest, but that permission is never declared with a
+`<permission>` element and the app never holds it. It works only because
+`ActivityManager.checkComponentPermission` short-circuits to GRANTED for same-uid senders.
+`android:exported="false"` already provides the protection. The attribute should go.
+
+---
+
+## 3. Design direction — actual Nothing OS tokens
+
+Current palette is blue-tinted charcoal (`#090A0D`, `#111318`, `#272B35`) with a salmon accent
+(`#FF5D5D`) and 28dp corner radii. Nothing OS is none of those things.
+
+### Target tokens
+
+| Token | Dark | Light |
+|---|---|---|
+| Background | `#000000` | `#F5F5F5` |
+| Surface | `#111111` | `#FFFFFF` |
+| Text display (100%) | `#FFFFFF` | `#000000` |
+| Text primary (90%) | `#E8E8E8` | `#1A1A1A` |
+| Text secondary (60%) | `#999999` | `#666666` |
+| Accent / urgent | `#D71921` | `#D71921` |
+
+Neutral greys, no blue tint. `#D71921` is reserved for *urgent or active state only* — not
+decoration. The current `#FF5D5D` is used as ambient decoration on the compass "N" marker; that is
+off-brand twice over.
+
+### Rules
+
+- **Radius ≤ 16dp on cards.** Current 28dp reads as Material You, not Nothing.
+- **No gradients, no shadows, no blur.** Flat surfaces separated by 1px borders.
+- **Hierarchy from scale, weight and spacing — never from colour or borders.**
+  Max 3 font sizes and 2 weights per surface.
+- **Differentiate data by opacity (100 / 60 / 30%) or pattern (solid / striped / dotted) before
+  reaching for colour.**
+- **Spacing on an 8px base:** 4–8 tight, 16 grouped, 32–48 section, 64–96 major.
+- **Monoline icons, 1.5px stroke.** The current `ic_ringer_*` set mixes filled and stroked paths.
+- **Dot-matrix motif:** 1–2px dots on a 12–16px grid. `WidgetArtFactory`'s 64-dot ring is already
+  right in spirit — extend the motif to bars, meters and glyph-style progress strips.
+- **Typography:** Nothing ships NDot 57 / NType 82, which are not redistributable here. Closest
+  free stand-ins are **Doto** (variable dot-matrix, for hero numerals), **Space Grotesk** (UI), and
+  **Space Mono** (data/labels). Bundling all three costs ~150–250 KB — a real trade against the
+  70 KB APK. Recommendation: bundle **Doto subset to digits + a few glyphs only** (~15 KB) for
+  hero numerals, and use the platform `sans-serif` / `monospace` elsewhere.
+
+---
+
+## 4. Cross-device sizing (ask #5)
+
+The whole `WidgetSizeResolver` + manual compact/expanded branch should be deleted in favour of the
+API 31 responsive-layout constructor:
+
+```kotlin
+RemoteViews(mapOf(
+    SizeF(40f,  40f)  to compactViews,
+    SizeF(110f, 110f) to expandedViews,
+    SizeF(250f, 110f) to wideViews,
+))
+```
+
+The OS picks the layout itself, per breakpoint, and re-picks on resize with **no re-render and no
+binder round-trip from us**. minSdk is already 31, so there is no fallback path to maintain. This
+removes the mismatched-dimension bug (§2b), the wrong cell formula (§2c), and one whole class.
+
+Also required:
+
+- Drop the `maxResizeWidth="110dp"` / `maxResizeHeight="110dp"` caps in `compass_widget_info.xml`
+  and `ringer_toggle_widget_info.xml` — they hard-block the widget from ever growing past ~2 cells,
+  which fights the expanded layouts that exist.
+- `steps_widget_info.xml` is `resizeMode="horizontal"` only; should be `horizontal|vertical`.
+- Set `targetCellWidth`/`targetCellHeight` (already present) *and* correct `minWidth`/`minHeight` —
+  the OS uses cells on Android 12+ and dp as the fallback, and right now they disagree.
+- Add `previewLayout` (API 31) so the widget picker shows the real widget instead of a flat PNG.
+  Nothing's own picker previews are live layouts.
+- Test matrix: Pixel 9 (current target), Pixel 9 Pro Fold (folded + unfolded — this is where a
+  fixed cell assumption breaks hardest), Galaxy S24/S25 (One UI uses a 4×5 grid vs Pixel's 5×5),
+  and a tablet in `sw600dp`.
+
+---
+
+## 5. Widget catalogue
+
+### 5a. What Nothing actually ships
+
+From the Nothing Widgets app (`com.nothing.hearthstone`) and Nothing OS 3.0 → 4.1:
+
+| Widget | Notes |
+|---|---|
+| Clock | Multiple faces, incl. NDot digits; world clock; 2 new lock-screen clocks in OS 4.0 |
+| Weather | 1×1 and 2×1 layouts added in OS 4.0 |
+| Quick Look | Composite glanceable panel |
+| Photos | |
+| Compass | ✅ already built |
+| Pedometer | ✅ already built — new 1×1 / 2×1 sizes in OS 4.0 |
+| Screen Time | New 1×1 / 2×1 sizes in OS 4.0 |
+| Battery | Device + Nothing X earbuds |
+| Media Player | Resizable |
+| Contacts | Quick-dial |
+| Calendar | |
+| Countdown | Added OS 3.0 |
+| Breathing Break | Focus / Relax / Calm — added OS 4.1 |
+| Recorder | |
+| Torch | |
+| Glyph Progress / Glyph Timer | Nothing hardware only — no Pixel equivalent |
+| Shared Widgets | Lock-screen social, OS 3.0 |
+| NowBar | Lock-screen surface, not a home-screen widget |
+
+Glyph Progress and Glyph Timer are the two that **cannot** be ported — they drive the physical LED
+array on the back of a Nothing phone. The interesting move is to build the *screen-side* analogue:
+a dot-matrix progress strip that shows the same information a Glyph would.
+
+### 5b. Build order — easiest and highest value first
+
+**Tier 1 — no new runtime permissions, self-contained, ships fast**
+
+| # | Widget | Mechanism | Why first |
+|---|---|---|---|
+| 1 | **Ringer v2** | Existing + `RINGER_MODE_CHANGED` / `VOLUME_CHANGED` receivers | Ask #4. Fixes §2d/2e/2f. Direct 3-way segmented control instead of blind cycling, dot-matrix volume meter, long-press → Sound settings, distinct haptic per mode. |
+| 2 | **Clock** | `TextClock` in RemoteViews | Zero permissions, zero service, pure layout. The single most-used widget Nothing ships. Dot-matrix numerals showcase the whole design language. |
+| 3 | **Battery** | `ACTION_BATTERY_CHANGED` sticky broadcast | No permission. Reuses the 64-dot ring directly. Charging state + temperature + health. |
+| 4 | **Torch** | `CameraManager.setTorchMode()` | No CAMERA permission needed for torch. One tap, instant, genuinely useful. |
+| 5 | **Storage** | `StatFs` | No permission. Dot-ring reuse again. |
+| 6 | **Countdown / Timer** | `AlarmManager` + prefs + `Chronometer` | Ships in Nothing OS 3.0. `Chronometer` in RemoteViews self-ticks — no service needed. |
+
+**Tier 2 — one permission or special access each**
+
+| # | Widget | Permission | Notes |
+|---|---|---|---|
+| 7 | **Weather** | `ACCESS_COARSE_LOCATION` + network | Open-Meteo is free and keyless. Use raw `HttpURLConnection` — no Retrofit/OkHttp, keeps the APK at 70 KB. |
+| 8 | **Screen Time** | `PACKAGE_USAGE_STATS` (Settings intent) | `UsageStatsManager`. Nothing ships this and it's popular. |
+| 9 | **Calendar** | `READ_CALENDAR` | `CalendarContract` query, next-event display. |
+| 10 | **Media Player** | Notification-listener access | `MediaSessionManager`. Highest effort in this tier; album art + transport controls. |
+| 11 | **DND toggle** | Policy access (already requested) | Near-free given the ringer work. |
+| 12 | **Data usage** | `PACKAGE_USAGE_STATS` | `NetworkStatsManager`, shares the grant with #8. |
+
+**Tier 3 — heavier, or design-led**
+
+| # | Widget | Notes |
+|---|---|---|
+| 13 | **Glyph-style progress strip** | The Pixel-side answer to Glyph Progress: dot-matrix bar bound to timer / charge / download. Pure design work, no new APIs. |
+| 14 | **Level (bubble level)** | Accelerometer — the sensor service already runs. Cheap given existing infrastructure. |
+| 15 | **Barometer / altitude** | Pixel 9 has a barometer. Same service. |
+| 16 | **Breathing Break** | Focus / Relax / Calm, OS 4.1. RemoteViews can't animate freely; needs staged bitmaps driven by `Chronometer` or a short-lived alarm loop. |
+| 17 | **World Clock** | Multi-zone extension of #2. |
+| 18 | **Quick Look** | Composite panel — only worth building once several Tier 1/2 sources exist to compose. |
+| 19 | **Contacts quick-dial** | `READ_CONTACTS`. |
+| 20 | **Photos** | Media access; least aligned with the monochrome design language. |
+
+### 5c. Suggested first slice
+
+Do **§2 fixes + §3 palette + §4 responsive layouts** as one pass across the three existing widgets
+first. That establishes the design tokens and the sizing pattern *once*, so widgets 2–6 are each a
+renderer + a layout rather than a re-litigation of the same decisions. Then Tier 1 in order.
+
+---
+
+## 6. Ringer v2 spec (ask #4, expanded)
+
+What "feels integrated with the phone" concretely means here:
+
+1. **Live sync.** Register for `AudioManager.RINGER_MODE_CHANGED_ACTION` and
+   `AudioManager.VOLUME_CHANGED_ACTION` so hardware-key and DND-driven changes are reflected
+   immediately. Today the widget is only correct right after you tap it.
+2. **Direct selection, not a cycle.** At 2×1 and larger, show three tap targets (Ring / Vibrate /
+   Silent) and jump straight to the chosen mode. Cycling is only acceptable at 1×1.
+3. **Volume, not just mode.** A dot-matrix meter of the actual ring-stream level, with tap zones to
+   step it. Use `adjustStreamVolume(..., FLAG_SHOW_UI)` so the system volume panel appears exactly
+   as it does for the hardware keys.
+4. **Correct state model.** Fix `isVibrate` (§2d). Model DND separately from ringer mode — they are
+   orthogonal and the current widget conflates them.
+5. **Long-press → `Settings.ACTION_SOUND_SETTINGS`.**
+6. **Per-mode haptics.** Nothing uses distinct haptic signatures per state; `VibrationEffect`
+   composition can do this on Pixel 9 (`EFFECT_CLICK` / `EFFECT_DOUBLE_CLICK` / `EFFECT_TICK`).
+7. **Honest failure.** `toggleFailed` already exists and is never read — surface it, so a
+   permission-blocked toggle shows the real state instead of an optimistic one.
+
+---
+
+## 7. Open decisions
+
+- **Fonts:** bundle a digits-only Doto subset (~15 KB) for hero numerals, or stay on platform fonts
+  and carry the dot-matrix motif entirely in `WidgetArtFactory` drawing? The second keeps the APK
+  at 70 KB.
+- **Light mode:** Nothing applies light and dark with equal rigour. The app is currently dark-only.
+  Worth doing, but it doubles the palette work.
+- **Weather provider:** Open-Meteo (keyless, free) vs. requiring the user to supply a key.
+
+
+---
+
+## 8. Slice 1: what shipped
+
+Foundation pass across ringer, steps and compass, so each new widget in §5b is a renderer
+plus a layout rather than a re-litigation of the same decisions.
+
+### Compile blockers fixed (§0)
+All three. `assembleDebug`, `assembleRelease` and `lintRelease` are green, and the app
+installs and runs on an Android 17 (API 37) Pixel 9 emulator without crashing.
+
+### Size (§1)
+| | Baseline | Now |
+|---|---|---|
+| Release APK | 1,038,194 B | **~83,500 B** |
+| Files in APK | 450 | 42 |
+| Dependencies | `androidx.appcompat` | none |
+
+Also removed: three unreferenced drawables, `bg_app`, six empty `mipmap-*` scaffolding
+directories, `WidgetSizeResolver` (obsoleted by §4), the `SensorServiceController`
+interface/impl split (a test seam with no tests), and dead `SDK_INT` guards below minSdk.
+
+### Bugs fixed (§2)
+- **a** `WidgetArtFactory` — now a bounded 4-entry LRU keyed on `(sideDp, litDots, enabled)`
+  instead of one global slot keyed on live widget size. `recycle()` on eviction is gone.
+  Quantising on lit-dot count also replaces the old hand-rolled `progressGranularity`.
+- **b, c** Deleted with `WidgetSizeResolver` — see §4.
+- **d** `isVibrate`/`isSilent` replaced by a `RingerMode` enum. The overlapping-boolean trap
+  is gone.
+- **e** Live ringer sync implemented — see below.
+- **f** `toggle()` no longer drives the ring stream to 0 before setting `RINGER_MODE_VIBRATE`.
+- **g** `POST_NOTIFICATIONS` added to the manifest, requested in-app, and surfaced in status.
+- **h** Stale fidget-spinner copy replaced.
+- **i** The bogus `android:permission` on `WidgetActionReceiver` removed.
+- **New, found during the pass:** the compass needle rotated by `+degrees`, mirroring it
+  about the N–S axis — it pointed east when you faced west. Now `-degrees`.
+- **New, found by lint:** `POST_NOTIFICATIONS` and `RECEIVER_NOT_EXPORTED` are both API 33
+  fields referenced unguarded at minSdk 31 — a `NoSuchFieldError` on Android 12. Both guarded.
+- **New, found on device:** the compass rendered as the launcher's "Can't load widget"
+  placeholder. Cause: the new layouts used a bare `<View>` for the fixed heading index tick,
+  and plain `View` is not in the set of classes `RemoteViews` is allowed to inflate — it
+  fails the entire layout. Ringer and steps use no `<View>`, which is why only the compass
+  broke. Now an `ImageView` with a background. **Worth remembering for every widget in
+  §5b:** RemoteViews only inflates an allowlisted set of view classes, so spacers and
+  dividers must be `ImageView`/`FrameLayout`/`TextView`, never `View`.
+
+### Design (§3)
+Palette moved onto Nothing tokens: `#000000`/`#111111` surfaces, neutral greys at
+100/90/60/40 %, `#D71921` reserved for active state only (silent ringer, compass north,
+the leading dot of the progress ring). Radii 28dp → 16dp. All icons redrawn monoline at
+1.5px, no fills. Flat surfaces, hairline borders, 8px spacing scale in `dimens.xml`.
+
+Numerals use `fontFeatureSettings="tnum"` rather than `fontFamily="monospace"`: monospace
+gives the group separator a full advance, so "10,000" rendered as "10 , 000". Tabular
+figures keep a ticking counter from reflowing without deforming punctuation.
+
+**Not done, deliberately:** no bundled font. §7's Doto-subset question is still open, and
+the dot-matrix motif is carried by `WidgetArtFactory`'s drawing rather than by type.
+Light mode also still undone — the app remains dark-only.
+
+### Sizing (§4)
+`WidgetSizeResolver` is deleted. All three widgets now hand the OS a
+`RemoteViews(Map<SizeF, RemoteViews>)`, so Android picks the layout per breakpoint and
+re-picks on resize with no work from us:
+
+| Widget | Buckets |
+|---|---|
+| Ringer | 1×1 orb · 2×1 orb + label · 2×2 orb + label |
+| Steps | 1×1 count · 2×2 ring + count + goal · 4×2 ring beside stacked text |
+| Compass | 1×1 dial + needle · 2×2 dial + heading + cardinal |
+
+The `maxResizeWidth`/`maxResizeHeight` caps are gone, `minResize` drops to one cell so the
+1×1 buckets are reachable, steps gained vertical resize, and every widget declares
+`previewLayout` so the picker shows a live layout. Preview layouts carry default
+`android:text` so the picker preview is populated rather than blank.
+
+### Ringer (§6)
+Done: live sync (1), correct state model (4), long-press-free tap into
+`ACTION_SOUND_SETTINGS` on the card body while the orb keeps the toggle (5).
+
+Live sync is **opt-in and off by default**. `RINGER_MODE_CHANGED_ACTION` is an implicit
+broadcast and is *not* on Android's exemption list, so a manifest receiver is never
+delivered on API 26+ — staying in sync genuinely requires a resident process. `RingerObserver`
+is therefore registered by `WidgetSensorService`: free whenever the service is already up
+for steps or compass, and the user's explicit choice when a ringer widget is the only
+reason to run.
+
+**Deferred to Ringer v2:** direct 3-way segmented selection instead of cycling (2), the
+dot-matrix volume meter with step targets (3), per-mode haptics (6), and surfacing
+`toggleFailed` in the UI (7).
+
+### Verified on device
+Pixel 9 emulator, **Android 17 (API 37)** — well past `targetSdk` 35, so this also exercises
+forward compatibility.
+
+- App installs, launches and renders with no crash.
+- Compass 2×2 renders live: dial, red north needle, fixed index tick, `359° / NORTH`,
+  updating from the sensor stream.
+- Ringer 1×1 renders and toggles: `mode_ringer` 2 → 1 → 2 confirmed via
+  `settings get global mode_ringer`, and the icon switches to the vibrate glyph. With DND
+  access ungranted the cycle correctly collapses to NORMAL ↔ VIBRATE instead of stalling.
+- Every pinned ringer widget re-renders on a single tap, not just the one tapped.
+- Widget picker shows our descriptions and the correct target size ("1 × 1").
+- `assembleDebug`, `assembleRelease` and `lintRelease` all green. Release APK **83,440 B**.
+
+**Steps could not be exercised** — the emulator exposes no `TYPE_STEP_COUNTER`, so the
+in-app pin button is (correctly) disabled. Its layouts and the bitmap path are unverified on
+a real device; the RemoteViews it produces was accepted by `AppWidgetService`
+(`views_bitmap_memory=396900`, one deduped bitmap across both ring buckets, well inside the
+~15 MB budget), but that is not the same as seeing it drawn.
+
+### Still open
+- `targetSdk` is 35; Android 16 is 36 and 17 is 37. Bumping needs an AGP 8.2 → 8.9+ and
+  Gradle upgrade, so it belongs in its own change rather than buried in this one.
+- Device matrix beyond the Pixel 9 emulator: fold, One UI's 4×5 grid, `sw600dp` tablet.
+- Steps widget on real hardware (see above).
+- The compass pushed a widget update every ~250 ms on the emulator — that is
+  `publishHeading`'s throttle working as written, driven by emulator sensor noise exceeding
+  the 2° gate. On a phone at rest it should settle, but it is worth measuring on the Pixel 9
+  before adding more sensor-backed widgets.
+
+
+---
+
+## 9. Tier 1 #2: Clock
+
+The cheapest widget in the backlog and the best showcase for the design language, so it
+went first.
+
+**Zero running cost.** Every face is built from `TextClock`, which ticks inside the *host*
+process and re-formats itself on the minute. There is no service, no alarm, no
+`updatePeriodMillis`, and no sensor. `ClockWidgetRenderer.update()` runs once when the
+widget is placed or resized — purely to attach the click target — and then never again.
+This is the pattern to reach for whenever a widget's content is a pure function of the
+clock.
+
+**Faces**, following the responsive-map pattern from §4:
+
+| Bucket | Layout |
+|---|---|
+| 1×1 | Hour over minute, stacked |
+| 2×1 | `HH:mm` only — a one-cell-tall slot can be 40dp, and two lines only fit by going under the 11sp accessibility floor |
+| 2×2 | Hour over minute at 46sp, date beneath |
+| 4×2 | `HH:mm` at 52sp with weekday and date stacked alongside |
+
+**Design notes.** Hour sits at `text_display`, minute drops to `text_secondary` — the
+Nothing rule of separating data by opacity before reaching for size or colour. Numerals
+use `tnum` with negative letter-spacing so the time does not jitter as digits change
+width. Labels are all-caps at `0.08` tracking.
+
+12- vs 24-hour follows the system setting for free: both `format12Hour` and `format24Hour`
+are declared and `TextClock` chooses.
+
+**Tap** opens whatever handles `ACTION_SHOW_ALARMS`, falling back to this app. The manifest
+gained a `<queries>` entry for that action — without it, package-visibility filtering on
+API 30+ makes `resolveActivity` return null even when a clock app is installed, so the
+fallback would always win.
+
+Also declared `widgetCategory="home_screen|keyguard"`, so it is offered on the lock screen
+as well.
+
+### Verified on device
+Pixel 9 emulator, Android 17 (API 37):
+
+- 2×2 face renders `06 / 52 / WED 2 SEP` matching system time, with the hour at display
+  weight and the minute at secondary.
+- **The clock ticked 52 → 53 on its own with no update pushed from the app** — the
+  zero-cost claim holds.
+- **Resizing 2×2 → 4×2 swapped the face** to time-left / weekday-and-date-right, with no
+  re-render from us. This is the §4 responsive map doing exactly what it was adopted for.
+- Picked 12-hour format from the system setting automatically.
+- Tap opened `com.google.android.deskclock` — so the `<queries>` declaration works and
+  `resolveActivity` finds the real handler rather than falling back.
+- Release APK 89,076 B (up 5,636 B from 83,440 B for the whole widget).
+
+### Not done
+- **Analog / dot-matrix face.** Nothing ships one, and it would suit `WidgetArtFactory`,
+  but a drawn face has to be re-rendered every minute — which means an alarm and a push,
+  giving up the zero-cost property above. Worth doing deliberately, not by accident.
+- **World clock.** A second `timeZone`-pinned face; cheap once someone wants it.
+- **Seconds.** `TextClock` supports it but then ticks every second in the launcher process.
+  Nothing's own home-screen clocks omit it.
+
+
+---
+
+## 10. Tier 1 #3: Battery
+
+Reuses the dot ring from Steps, which is now generalised: `WidgetArtFactory.dotRingBitmap`
+takes a `DotRingStyle` (`PROGRESS` / `SOLID` / `ALERT`) so two widgets share one drawing
+path and one bounded cache.
+
+**Faces:** 1×1 percentage · 2×1 icon + percentage · 2×2 ring + percentage + status ·
+4×2 ring beside percentage, status and a detail line (plug type, or temperature on battery).
+
+### Three states, not two
+
+Testing turned up a real modelling gap. On the emulator, `dumpsys battery set ac 1` gives
+`AC powered: true` with `status: 4` (`BATTERY_STATUS_NOT_CHARGING`) — plugged in, not
+charging. That is not an emulator quirk: Pixels hold at 80 % under Adaptive Charging, and a
+weak or data-only cable does the same. Calling that "charging" is a lie and "on battery"
+equally so, so the widget has a third state, **Plugged in**. `isLow` is likewise gated on
+being unplugged, so a phone charging from 5 % does not scream red.
+
+### How it stays current — and the mistake made getting there
+
+**A design built on an assumption that turned out to be false.** The first version put
+`ACTION_POWER_CONNECTED` / `ACTION_POWER_DISCONNECTED` / `BATTERY_LOW` / `BATTERY_OKAY` in
+the manifest, with a comment asserting they were on Android's implicit-broadcast exemption
+list. They are not — the documented list has no power or battery entry at all — and an
+on-device test confirmed it: with the charger plugged in, the widget never updated and the
+receiver never ran. The manifest entries and the `SystemEventReceiver` branch were removed
+rather than left as dead configuration.
+
+What actually drives updates, cheapest first:
+
+1. **Placement and resize** — free.
+2. **`updatePeriodMillis` at 30 minutes**, the framework minimum. Inexact, batched with
+   other alarms, never wakes the device. This is the only widget here with a non-zero
+   period.
+3. **Live sync, if the user opts in.** `ACTION_BATTERY_CHANGED` is registerReceiver-only by
+   documentation, so this needs a resident process — the same trade the ringer already had.
+
+Rather than add a second toggle, the existing ringer toggle became one **Live sync**
+setting covering both, and `RingerObserver` became [`SystemStateObserver`], handling ringer
+mode, volume and battery. It carries a change-gate: `ACTION_BATTERY_CHANGED` also fires on
+voltage and temperature drift, which can be every few seconds and changes nothing on
+screen, so a push only happens when a value the widget actually draws has moved.
+
+### Verified on device
+Pixel 9 emulator, Android 17 (API 37):
+
+- 45 % unplugged: ring 45 % filled, red head dot marking the level, `45% / ON BATTERY`.
+- **Live sync off, charger plugged in → widget did not change.** This is what proved the
+  manifest-receiver assumption wrong.
+- **Live sync on, charger plugged in → widget updated within seconds** to
+  `100% / PLUGGED IN`.
+- 8 % unplugged: five red dots, red numeral, `8% / LOW` — `ALERT` style.
+- Release APK 100,732 B.
+
+### Not done
+- **Time-to-full / time-to-empty.** `BatteryManager.computeChargeTimeRemaining()` exists but
+  returns -1 on most hardware; would need a discharge-rate estimate to be useful.
+- **Battery health and cycle count.** Available on API 34+ via `BatteryManager`, worth a
+  detail line on the 4×2 later.
+- **Bluetooth device battery** (Nothing shows earbuds). Needs `BLUETOOTH_CONNECT` and a
+  bonded-device query.
+
+
+---
+
+## 11. Tier 1 #4: Torch
+
+`CameraManager.setTorchMode()` needs **no CAMERA permission** and never opens the camera
+device, so this is the cheapest interactive widget in the set. The manifest declares
+`android.hardware.camera.flash` as `required="false"` so it does not narrow Play eligibility.
+
+**Faces:** 1×1 orb · 2×1 orb + label · 2×2 orb + label.
+
+### On-state without red
+
+An active toggle **inverts** — filled white orb, dark glyph — rather than turning red. Red
+is reserved for urgent state, and a torch being on is active, not alarming. This is the
+pattern for every toggle widget added from here.
+
+### The state problem
+
+There is no "is the torch on" getter. The only way to learn it is
+`CameraManager.TorchCallback`, which fires `onTorchModeChanged` immediately on registration
+with the current value. That is asynchronous, and RemoteViews rendering is not — so:
+
+- **Rendering** reads a cached flag from `WidgetPrefs`, synchronously.
+- **Tapping** goes through `WidgetActionReceiver` under `goAsync()` on a background thread,
+  because `TorchController.toggle` blocks on that callback to read the live state before
+  flipping it. So a tap is always correct even if the cache had drifted.
+- **Live sync**, when on, keeps a long-lived `TorchCallback` registered in the sensor
+  service, so the widget also follows the Quick Settings tile rather than only its own taps.
+  Registration delivers the current value immediately, which corrects drift from while the
+  process was gone.
+
+The live-sync setting now covers ringer, battery and torch — still one toggle, still off by
+default.
+
+### Failure is a real state here
+
+Unlike the other widgets, this one can be asked to do something and legitimately fail:
+`setTorchMode` throws `CameraAccessException` when the camera is in use by another app or
+disabled by device policy. `TorchController.toggle` returns a `ToggleResult` of
+`Changed` / `Unavailable` / `NoFlashUnit` rather than a bare boolean, and on failure the
+cached state is left alone and the widget re-rendered — so it shows what is true rather than
+what was asked for. A phone with no flash unit gets no click handler at all and an
+in-app pin button that is disabled, instead of a tap that silently does nothing.
+
+### The finding that changed the design
+
+**`setTorchMode` binds the torch to the calling process.** When that process dies the
+framework clears the torch. This was found on device, not reasoned about: force-stopping
+the app turned the torch off, and the next tap re-lit it under a *new* pid
+(`Torch for camera id 0 turned on for client PID 4278`).
+
+A torch lit from a short-lived `BroadcastReceiver` would therefore go dark the moment
+Android reclaimed the process — which for a receiver is seconds. So `shouldRun()` now
+includes `shouldRunForTorch()`: a lit torch holds the foreground service on its own,
+independent of the live-sync setting. The ongoing notification is honest rather than
+intrusive — something *is* running, and it gives the user a route back to switch it off.
+
+The `TorchCallback` also calls `SensorServiceController.sync()` after correcting the cache,
+because the first callback after a restart is usually "off" against a cache that still said
+"on", and the service should then be allowed to stop.
+
+### Verified on device
+Pixel 9 emulator, Android 17 (API 37) — the emulator reports `Has a flash unit: true`:
+
+- Off state renders; tap turns the torch on at the hardware level
+  (`CameraService: Torch for camera id 0 turned on`), the cache persists, and the widget
+  inverts to the filled orb with the dark glyph.
+- **Live sync OFF + torch ON → the foreground service stays up.** This is the fix above
+  working; before it the service would have stopped and taken the torch with it.
+- The in-app pin button is capability-gated: enabled here (flash present), while the steps
+  pin button is correctly disabled (no step counter on this emulator).
+- Release APK 110,564 B.
+
+**Not verified:** drift correction from an *external* torch change. This emulator image has
+no Quick Settings flashlight tile, `adb root` is unavailable on a production build, and
+SELinux blocks `run-as` writes to `shared_prefs`, so there was no way to change the torch
+from outside the app. The registration path runs, but it has not been observed correcting a
+real divergence — worth a quick check on the Pixel 9 with the QS tile.
+
+### Also fixed here
+`widget_battery_preview_value` was `72%%`, which rendered literally as "72%%" in the
+picker preview — XML `android:text` never goes through `String.format`, so the `%%` escape
+does not apply. Only the format string (`widget_battery_percent`) needs it.
+
+### Not done
+- **Brightness.** `turnOnTorchWithStrengthLevel()` (API 33+) with
+  `FLASH_INFO_STRENGTH_MAXIMUM_LEVEL` would allow a dim/bright choice. Worth it once the
+  widget has a settings surface.
+- **Auto-off timer.** A torch left on flattens a battery; a "turn off after N minutes"
+  option would need an alarm.
+
+
+---
+
+## 12. Tier 1 #5: Storage
+
+The last of Tier 1, and the cheapest after the clock: no permission, no service, no
+listener.
+
+**Faces:** 1×1 free size · 2×1 icon + free size · 2×2 ring + free size + label ·
+4×2 ring beside free size, label and total capacity.
+
+### Which number to show
+
+The ring shows what is **left**, not what is used, and the hero number is the free size
+rather than a percentage. Both choices are deliberate:
+
+- Modelling it on the battery widget keeps the whole set consistent — ring depletes, red
+  means nearly none left. A ring that *filled* as the disk filled would visually contradict
+  a "GB free" figure sitting inside it.
+- "12 GB" tells you whether the update will install. "5%" does not. The ring carries the
+  proportion; the number carries the decision.
+
+`Formatter.formatShortFileSize` handles the units and localisation.
+
+### Reading the size
+
+Prefers `StorageStatsManager.getTotalBytes(UUID_DEFAULT)`, which reports the *advertised*
+capacity — the 256 GB on the box — rather than the smaller formatted capacity of the data
+partition. That is the number Settings shows, so the widget agrees with the rest of the
+system instead of quietly disagreeing by ~10 %. Neither `getTotalBytes` nor `getFreeBytes`
+needs a permission; only the per-package query methods do. `StatFs` on the data directory
+is the fallback if that throws, and a zero-total snapshot renders as "N/A" rather than
+dividing by zero.
+
+Refresh is a 30-minute `updatePeriodMillis` plus placement and resize — storage moves
+slowly and has no broadcast worth listening for.
+
+### Verified on device
+Pixel 9 emulator, Android 17 (API 37):
+
+- Renders `4.4 GB / FREE` with the ring roughly three-quarters filled and the red head dot
+  marking the level. `df /data` reports 4.1 G available of 5.8 G, so the figure is right and
+  the small difference is exactly the advertised-vs-formatted capacity distinction above.
+- Sits beside the battery widget reading as one system — same ring, same type, same
+  "ring shows what's left" semantics.
+- Tap opens `com.android.settings/.Settings$StorageDashboardActivity` directly.
+- Release APK 118,948 B.
+
+### Not done
+- **Breakdown by category** (photos, apps, system). Needs `PACKAGE_USAGE_STATS`, which puts
+  it in Tier 2 alongside Screen Time — and they would share the grant.
+- **SD card / external volumes.** `StorageManager.getStorageVolumes()` would allow a
+  per-volume face.

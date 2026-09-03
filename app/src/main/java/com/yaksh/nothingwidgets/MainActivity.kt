@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.media.AudioManager
@@ -15,68 +16,51 @@ import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import android.app.Activity
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.AudioController
+import com.yaksh.nothingwidgets.util.RingerMode
+import com.yaksh.nothingwidgets.util.TorchController
+import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
+import com.yaksh.nothingwidgets.widget.ClockWidgetProvider
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
-import com.yaksh.nothingwidgets.widget.FidgetSpinnerWidgetProvider
 import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
 import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
+import com.yaksh.nothingwidgets.widget.StorageWidgetProvider
+import com.yaksh.nothingwidgets.widget.TorchWidgetProvider
 import com.yaksh.nothingwidgets.widget.WidgetPresence
 import com.yaksh.nothingwidgets.widget.WidgetRenderCoordinator
 import java.text.NumberFormat
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-/**
- * PATCH 2 FIX (arch): Migrated from [android.app.Activity] → [AppCompatActivity].
- *
- * Benefits:
- *  - Backported Material theming and `ViewCompat` helpers.
- *  - `onBackPressedDispatcher` (modern back-press handling — avoids deprecation on API 33+).
- *  - Edge-to-edge support via `WindowCompat`.
- *  - Required for any future Jetpack / Compose adoption.
- *
- * Requires adding `androidx.appcompat:appcompat` to dependencies in build.gradle.kts:
- *   implementation("androidx.appcompat:appcompat:1.7.0")
- *
- * PATCH 2 FIX (ux): `updateStatus()` now reflects the silent ringer mode introduced in
- * Patch 1's AudioController fix.
- *
- * PATCH 2 FIX (perf): `updateStatus()` now calls `WidgetPresence.allIds()` once (one
- * AppWidgetManager binder call) instead of three separate calls.
- */
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
 
-    private lateinit var mainScroll: ScrollView
-    private lateinit var stepsHistorySection: View
     private lateinit var ringerStatus: TextView
     private lateinit var policyStatus: TextView
+    private lateinit var liveSyncStatus: TextView
+    private lateinit var notificationStatus: TextView
     private lateinit var stepsStatus: TextView
     private lateinit var compassStatus: TextView
     private lateinit var widgetStatus: TextView
     private lateinit var serviceStatus: TextView
     private lateinit var notificationPolicyButton: Button
     private lateinit var activityPermissionButton: Button
+    private lateinit var notificationPermissionButton: Button
+    private lateinit var liveSyncButton: Button
     private lateinit var pinRingerButton: Button
     private lateinit var pinStepsButton: Button
     private lateinit var pinCompassButton: Button
-    private lateinit var pinFidgetButton: Button
+    private lateinit var pinClockButton: Button
+    private lateinit var pinBatteryButton: Button
+    private lateinit var pinTorchButton: Button
+    private lateinit var pinStorageButton: Button
     private lateinit var refreshButton: Button
     private lateinit var goalValue: TextView
     private lateinit var goalSummary: TextView
     private lateinit var goalSeekBar: SeekBar
-    private lateinit var historySummary: TextView
-    private lateinit var historyAverage: TextView
-    private lateinit var historyBest: TextView
-    private lateinit var stepsHistoryRows: LinearLayout
 
     private var pendingStepGoal = WidgetPrefs.DEFAULT_STEP_GOAL
 
@@ -99,6 +83,25 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
+        notificationPermissionButton.setOnClickListener {
+            tap(it)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                requestPermissions(
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    REQUEST_NOTIFICATION_PERMISSION
+                )
+            }
+        }
+
+        liveSyncButton.setOnClickListener {
+            tap(it)
+            val enabling = !WidgetPrefs.isLiveSyncEnabled(this)
+            WidgetPrefs.setLiveSyncEnabled(this, enabling)
+            // Starting or stopping the service is what actually turns sync on or off.
+            SensorServiceController.sync(this)
+            updateStatus()
+        }
+
         pinRingerButton.setOnClickListener {
             tap(it)
             requestPin(RingerToggleWidgetProvider::class.java)
@@ -114,9 +117,24 @@ class MainActivity : AppCompatActivity() {
             requestPin(CompassWidgetProvider::class.java)
         }
 
-        pinFidgetButton.setOnClickListener {
+        pinClockButton.setOnClickListener {
             tap(it)
-            requestPin(FidgetSpinnerWidgetProvider::class.java)
+            requestPin(ClockWidgetProvider::class.java)
+        }
+
+        pinBatteryButton.setOnClickListener {
+            tap(it)
+            requestPin(BatteryWidgetProvider::class.java)
+        }
+
+        pinTorchButton.setOnClickListener {
+            tap(it)
+            requestPin(TorchWidgetProvider::class.java)
+        }
+
+        pinStorageButton.setOnClickListener {
+            tap(it)
+            requestPin(StorageWidgetProvider::class.java)
         }
 
         refreshButton.setOnClickListener {
@@ -125,14 +143,6 @@ class MainActivity : AppCompatActivity() {
             SensorServiceController.sync(this)
             updateStatus()
         }
-
-        handleOpenIntent(intent)
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleOpenIntent(intent)
     }
 
     override fun onResume() {
@@ -156,11 +166,10 @@ class MainActivity : AppCompatActivity() {
         val hasCompassSensor = SensorServiceController.hasCompassSupport(this)
         val numberFormatter = NumberFormat.getIntegerInstance()
 
-        // FIX (ux): Status now reflects silent mode introduced in Patch 1.
-        ringerStatus.text = when {
-            ringState.isSilent  -> getString(R.string.status_ringer_silent)
-            ringState.isVibrate -> getString(R.string.status_ringer_vibrate)
-            else                -> getString(R.string.status_ringer_ring, ringState.volume)
+        ringerStatus.text = when (ringState.mode) {
+            RingerMode.SILENT -> getString(R.string.status_ringer_silent)
+            RingerMode.VIBRATE -> getString(R.string.status_ringer_vibrate)
+            RingerMode.NORMAL -> getString(R.string.status_ringer_ring, ringState.volume)
         }
 
         policyStatus.text = if (policyGranted) {
@@ -197,7 +206,10 @@ class MainActivity : AppCompatActivity() {
             allIds.ringerIds.size,
             allIds.stepsIds.size,
             allIds.compassIds.size,
-            allIds.fidgetIds.size
+            allIds.clockIds.size,
+            allIds.batteryIds.size,
+            allIds.torchIds.size,
+            allIds.storageIds.size
         )
 
         serviceStatus.text = if (SensorServiceController.shouldRun(this)) {
@@ -206,20 +218,40 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.status_service_idle)
         }
 
+        val liveSyncOn = WidgetPrefs.isLiveSyncEnabled(this)
+        liveSyncStatus.text = if (liveSyncOn) {
+            getString(R.string.status_live_sync_on)
+        } else {
+            getString(R.string.status_live_sync_off)
+        }
+        liveSyncButton.setText(
+            if (liveSyncOn) R.string.action_live_sync_disable else R.string.action_live_sync_enable
+        )
+
+        // POST_NOTIFICATIONS only exists from API 33. Below that, notifications are on
+        // by default and there is nothing to ask for.
+        val notificationsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        notificationStatus.text = if (notificationsGranted) {
+            getString(R.string.status_notifications_ready)
+        } else {
+            getString(R.string.status_notifications_needed)
+        }
+
+        notificationPermissionButton.isEnabled = !notificationsGranted
         notificationPolicyButton.isEnabled = !policyGranted
         activityPermissionButton.isEnabled = hasStepSensor && !activityGranted
         pinStepsButton.isEnabled = hasStepSensor
         pinCompassButton.isEnabled = hasCompassSensor
-        updateStepHistory()
+        pinTorchButton.isEnabled = TorchController.hasTorch(this)
     }
 
     private fun requestPin(providerClass: Class<out AppWidgetProvider>) {
         val appWidgetManager = getSystemService(AppWidgetManager::class.java)
         val provider = ComponentName(this, providerClass)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            appWidgetManager.isRequestPinAppWidgetSupported
-        ) {
+        if (appWidgetManager.isRequestPinAppWidgetSupported) {
             appWidgetManager.requestPinAppWidget(provider, null, null)
             return
         }
@@ -268,60 +300,13 @@ class MainActivity : AppCompatActivity() {
         updateStatus()
     }
 
-    private fun updateStepHistory() {
-        val history = WidgetPrefs.readStepHistory(this)
-        val numberFormatter = NumberFormat.getIntegerInstance()
-        val totalSteps = history.sumOf { it.steps }
-        val averageSteps = if (history.isEmpty()) 0 else totalSteps / history.size
-        val bestDay = history.maxByOrNull { it.steps }
-
-        historySummary.text = getString(
-            R.string.history_summary,
-            numberFormatter.format(totalSteps)
-        )
-        historyAverage.text = getString(
-            R.string.history_average,
-            numberFormatter.format(averageSteps)
-        )
-        historyBest.text = getString(
-            R.string.history_best,
-            bestDay?.let { formatHistoryDate(it.dateKey) } ?: formatHistoryDate(LocalDate.now().toString()),
-            numberFormatter.format(bestDay?.steps ?: 0)
-        )
-
-        stepsHistoryRows.removeAllViews()
-        history.forEach { record ->
-            val row = LinearLayout(this).apply {
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                orientation = LinearLayout.HORIZONTAL
-                setPadding(0, 7, 0, 7)
-            }
-            val dateView = TextView(this).apply {
-                text = formatHistoryDate(record.dateKey)
-                setTextColor(getColor(R.color.text_secondary))
-                textSize = 13f
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            val stepsView = TextView(this).apply {
-                text = numberFormatter.format(record.steps)
-                setTextColor(getColor(R.color.text_primary))
-                textSize = 14f
-                gravity = android.view.Gravity.END
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            row.addView(dateView)
-            row.addView(stepsView)
-            stepsHistoryRows.addView(row)
-        }
-    }
-
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_ACTIVITY_PERMISSION) {
+        if (requestCode == REQUEST_ACTIVITY_PERMISSION || requestCode == REQUEST_NOTIFICATION_PERMISSION) {
             SensorServiceController.sync(this)
             WidgetRenderCoordinator.updateAll(this)
             updateStatus()
@@ -329,48 +314,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
-        mainScroll = findViewById(R.id.mainScroll)
-        stepsHistorySection = findViewById(R.id.stepsHistorySection)
         ringerStatus = findViewById(R.id.ringerStatus)
         policyStatus = findViewById(R.id.policyStatus)
+        liveSyncStatus = findViewById(R.id.liveSyncStatus)
+        notificationStatus = findViewById(R.id.notificationStatus)
         stepsStatus = findViewById(R.id.stepsStatus)
         compassStatus = findViewById(R.id.compassStatus)
         widgetStatus = findViewById(R.id.widgetStatus)
         serviceStatus = findViewById(R.id.serviceStatus)
         notificationPolicyButton = findViewById(R.id.notificationPolicyButton)
         activityPermissionButton = findViewById(R.id.activityPermissionButton)
+        notificationPermissionButton = findViewById(R.id.notificationPermissionButton)
+        liveSyncButton = findViewById(R.id.liveSyncButton)
         pinRingerButton = findViewById(R.id.pinRingerButton)
         pinStepsButton = findViewById(R.id.pinStepsButton)
         pinCompassButton = findViewById(R.id.pinCompassButton)
-        pinFidgetButton = findViewById(R.id.pinFidgetButton)
+        pinClockButton = findViewById(R.id.pinClockButton)
+        pinBatteryButton = findViewById(R.id.pinBatteryButton)
+        pinTorchButton = findViewById(R.id.pinTorchButton)
+        pinStorageButton = findViewById(R.id.pinStorageButton)
         refreshButton = findViewById(R.id.refreshButton)
         goalValue = findViewById(R.id.goalValue)
         goalSummary = findViewById(R.id.goalSummary)
         goalSeekBar = findViewById(R.id.goalSeekBar)
-        historySummary = findViewById(R.id.historySummary)
-        historyAverage = findViewById(R.id.historyAverage)
-        historyBest = findViewById(R.id.historyBest)
-        stepsHistoryRows = findViewById(R.id.stepsHistoryRows)
-    }
-
-    private fun handleOpenIntent(intent: Intent?) {
-        if (intent?.getStringExtra(EXTRA_OPEN_SECTION) == SECTION_STEPS_HISTORY ||
-            intent?.action == ACTION_OPEN_STEPS_HISTORY
-        ) {
-            mainScroll.post {
-                mainScroll.smoothScrollTo(0, stepsHistorySection.top)
-            }
-        }
-    }
-
-    private fun formatHistoryDate(dateKey: String): String {
-        val date = runCatching { LocalDate.parse(dateKey) }.getOrElse { return dateKey }
-        val today = LocalDate.now()
-        return when (date) {
-            today -> getString(R.string.history_today)
-            today.minusDays(1) -> getString(R.string.history_yesterday)
-            else -> date.format(HISTORY_DATE_FORMATTER)
-        }
     }
 
     private fun goalToProgress(goalSteps: Int): Int {
@@ -382,14 +348,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        const val ACTION_OPEN_STEPS_HISTORY = "com.yaksh.nothingwidgets.action.OPEN_STEPS_HISTORY"
-        const val EXTRA_OPEN_SECTION = "com.yaksh.nothingwidgets.extra.OPEN_SECTION"
-        const val SECTION_STEPS_HISTORY = "steps_history"
         private const val REQUEST_ACTIVITY_PERMISSION = 2
+        private const val REQUEST_NOTIFICATION_PERMISSION = 3
         private const val GOAL_MIN = 3_000
         private const val GOAL_MAX = 20_000
         private const val GOAL_STEP = 500
         private const val GOAL_MAX_PROGRESS = (GOAL_MAX - GOAL_MIN) / GOAL_STEP
-        private val HISTORY_DATE_FORMATTER = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
     }
 }

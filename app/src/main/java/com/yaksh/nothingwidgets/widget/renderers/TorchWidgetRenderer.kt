@@ -1,0 +1,93 @@
+package com.yaksh.nothingwidgets.widget.renderers
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.util.SizeF
+import android.widget.RemoteViews
+import com.yaksh.nothingwidgets.R
+import com.yaksh.nothingwidgets.data.WidgetPrefs
+import com.yaksh.nothingwidgets.util.TorchController
+import com.yaksh.nothingwidgets.widget.TorchWidgetProvider
+import com.yaksh.nothingwidgets.widget.WidgetActionReceiver
+
+/**
+ * Flashlight toggle.
+ *
+ * Rendering is synchronous, so it draws from the state cached in [WidgetPrefs] rather than
+ * blocking on a [android.hardware.camera2.CameraManager.TorchCallback]. The cache is
+ * written by whoever actually changed the torch — [WidgetActionReceiver] on tap, or the
+ * long-lived callback in the sensor service when live sync is on — so it is only stale if
+ * another app changed the torch while nothing of ours was listening. The next tap corrects
+ * it either way, because the toggle re-reads the live state before flipping.
+ */
+object TorchWidgetRenderer : WidgetRenderer {
+
+    override val providerClass: Class<out AppWidgetProvider> = TorchWidgetProvider::class.java
+
+    override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
+        val hasTorch = TorchController.hasTorch(context)
+        val isOn = hasTorch && WidgetPrefs.isTorchOn(context)
+
+        val views = RemoteViews(
+            mapOf(
+                SizeF(40f, 40f) to build(context, R.layout.widget_torch_1x1, hasTorch, isOn, withLabel = false),
+                SizeF(110f, 40f) to build(context, R.layout.widget_torch_2x1, hasTorch, isOn, withLabel = true),
+                SizeF(110f, 110f) to build(context, R.layout.widget_torch_2x2, hasTorch, isOn, withLabel = true),
+            )
+        )
+
+        appWidgetManager.updateAppWidget(appWidgetId, views)
+    }
+
+    private fun build(
+        context: Context,
+        layoutId: Int,
+        hasTorch: Boolean,
+        isOn: Boolean,
+        withLabel: Boolean
+    ): RemoteViews = RemoteViews(context.packageName, layoutId).apply {
+        setImageViewResource(
+            R.id.torchIcon,
+            if (isOn) R.drawable.ic_torch_on else R.drawable.ic_torch_off
+        )
+        setInt(
+            R.id.torchOrb,
+            "setBackgroundResource",
+            if (isOn) R.drawable.bg_widget_orb_on else R.drawable.bg_widget_orb
+        )
+
+        if (withLabel) {
+            setTextViewText(
+                R.id.torchLabel,
+                context.getString(
+                    when {
+                        !hasTorch -> R.string.widget_torch_unavailable
+                        isOn -> R.string.widget_torch_on
+                        else -> R.string.widget_torch_off
+                    }
+                )
+            )
+        }
+
+        // A phone with no flash unit gets a dead widget rather than a tap that silently
+        // does nothing.
+        if (hasTorch) {
+            val toggle = togglePendingIntent(context)
+            setOnClickPendingIntent(R.id.torchOrb, toggle)
+            setOnClickPendingIntent(R.id.widgetTorchRoot, toggle)
+        }
+    }
+
+    private fun togglePendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            300,
+            Intent(context, WidgetActionReceiver::class.java).apply {
+                action = WidgetActionReceiver.ACTION_TOGGLE_TORCH
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+}
