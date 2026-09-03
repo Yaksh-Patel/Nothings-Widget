@@ -12,7 +12,8 @@ Written 2026-09-02. Baseline commit `2a77cff` + uncommitted working tree.
 > [§15](#15-tier-2-8-screen-time). **Tier 2 #9 (Calendar)** — [§16](#16-tier-2-9-calendar).
 > **Tier 2 (Data usage + Network speed)** — [§17](#17-tier-2-data-usage-and-network-speed).
 > **Tier 2 (DND)** — [§18](#18-tier-2-do-not-disturb). Media Player dropped at your request.
-> **Tier 2 is complete.**
+> **Tier 2 is complete**, and the settings screen is now catalog-driven —
+> [§19](#19-making-the-catalog-the-single-declaration). Ready for Tier 3.
 
 ---
 
@@ -1140,3 +1141,46 @@ so `isNotificationPolicyAccessGranted` kept returning false in-process until res
 - **Choosing the mode.** A long-press or a 2×2 segmented control could offer alarms-only
   and total silence, for people who want them deliberately.
 - **Scheduled DND.** The platform already does this properly; a widget would only duplicate it.
+
+
+---
+
+## 19. Making the catalog the single declaration
+
+Done before Tier 3, because the cost of adding a widget was growing and Tier 3 adds eight
+more.
+
+Adding a widget had come to mean touching six places: a renderer, the registry, the
+manifest, `activity_main.xml`, a set of `MainActivity` fields and listeners, and strings.
+The settings screen had accumulated a wall of thirteen hand-written pin buttons and a
+thirteen-argument format string, and lint had been warning for three widgets running that
+`activity_main.xml` was past 80 views — a number that only ever went up.
+
+`WidgetRenderCoordinator.renderers` became `.catalog`, and `WidgetRenderer` gained two
+members: a short `nameRes`, and `isAvailable(context)` for hardware the phone may not have.
+From that:
+
+- The **pin list** is built at runtime into an empty container. Rows for missing hardware
+  are disabled rather than hidden — "your phone has no flash unit" is more useful than an
+  entry that silently is not there.
+- The **pinned summary** lists only types actually on a home screen
+  ("Pinned: ringer 2, clock 1") instead of all thirteen with a zero beside most.
+- The **status block** collapsed from nine TextViews to one newline-separated body. That
+  list grows per widget too, and a view per line is what pushed the screen over.
+
+**Adding a widget is now a renderer, a manifest receiver and a name string.** No edits to
+the settings screen at all.
+
+### Removed as dead
+`WidgetPresence.AllIds` and all thirteen per-type id accessors — they existed only to feed
+the old status line. Thirteen `action_pin_*` strings. Thirteen `Button` blocks.
+`WidgetPresence` keeps only the `has*Widgets` checks that decide whether the foreground
+service runs.
+
+The 80-view lint warning is gone; two long-standing benign items remain (a deliberate
+`commit()` on a background thread, and a plural-vs-string nit on the compass format).
+
+### Verified
+Pixel 9 emulator, Android 17: the pin list builds all thirteen rows, the summary reads back
+`Pinned: Screen time 1, Calendar 1, Data usage 1, Network speed 1, Do Not Disturb 1`, and
+the collapsed status body renders every line.
