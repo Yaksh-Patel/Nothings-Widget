@@ -28,6 +28,7 @@ sparse. Built for Android 12+.
 | **Battery** | Charge on the shared dot ring. Three states: charging, plugged-but-idle, on battery — and red only when the level is genuinely low. |
 | **Torch** | Flashlight toggle. Inverts to a filled orb when on, rather than turning red. Holds the service while lit, because Android puts the torch out when the process that lit it dies. |
 | **Storage** | Free space on the shared dot ring. Red when nearly full. |
+| **Weather** | Current conditions from Open-Meteo. No API key, no account, no third-party SDK. |
 | **Ringer** | One-tap cycle through ring / vibrate / silent, with the current mode drawn as a live orb. Turns red on silent. |
 | **Steps** | Daily step count against a goal you set in-app, rendered as a dot-matrix progress ring. |
 | **Compass** | Live heading with a drawn dial and needle. |
@@ -49,12 +50,14 @@ widget/
 ├── ClockWidgetProvider           │
 ├── TorchWidgetProvider           │
 ├── StorageWidgetProvider         │
+├── WeatherWidgetProvider         │
 ├── CompassWidgetProvider         ├─ one provider per widget type
 ├── StepsWidgetProvider           │
 ├── RingerToggleWidgetProvider    ┘
 ├── WidgetRenderCoordinator       decides what needs redrawing, and when
 ├── WidgetPresence                tracks which widgets are actually pinned
 ├── SystemStateObserver           live ringer/volume/battery sync (opt-in)
+├── WeatherRefresh                decides when the weather is worth fetching
 ├── SensorServiceController       starts/stops the sensor stream on demand
 └── renderers/
     ├── WidgetRenderer            renderer interface
@@ -62,6 +65,7 @@ widget/
     ├── ClockWidgetRenderer       │
     ├── TorchWidgetRenderer       │
     ├── StorageWidgetRenderer     │
+    ├── WeatherWidgetRenderer     │
     ├── CompassWidgetRenderer     ├─ one renderer per widget type
     ├── StepsWidgetRenderer       │
     ├── RingerWidgetRenderer      ┘
@@ -69,8 +73,8 @@ widget/
 
 service/WidgetSensorService       foreground service for live sensor data
 data/WidgetPrefs                  SharedPreferences-backed settings
-util/                             CompassMath, AudioController, BatteryReader,
-                                  TorchController, StorageReader, Haptics
+util/                             CompassMath, AudioController, BatteryReader, TorchController,
+                                  StorageReader, WeatherFetcher, LocationReader, Haptics
 ```
 
 Two things worth calling out, because they're where the naive version falls over:
@@ -86,6 +90,9 @@ Two things worth calling out, because they're where the naive version falls over
   process and re-formats on the minute, so there is no service, no alarm, and no
   `updatePeriodMillis`. Its renderer runs once on placement to attach a click target and
   then never again.
+- **Weather never fetches from the renderer.** Rendering draws from cache and says how old
+  it is; `WeatherRefresh` is the only thing that hits the network, gated on staleness. So
+  `onUpdate` firing does not mean a request goes out.
 - **Live sync is opt-in.** `RINGER_MODE_CHANGED` is an implicit broadcast, so a
   manifest receiver never sees it on API 26+ — and neither do the power broadcasts, which
   was verified rather than assumed. Staying in sync means keeping a process alive, and

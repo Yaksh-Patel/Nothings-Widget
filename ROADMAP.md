@@ -8,7 +8,7 @@ Written 2026-09-02. Baseline commit `2a77cff` + uncommitted working tree.
 > **Tier 1 #2 (Clock)** — [§9](#9-tier-1-2-clock). **Tier 1 #3 (Battery)** — [§10](#10-tier-1-3-battery).
 > **Tier 1 #4 (Torch)** — [§11](#11-tier-1-4-torch). **Tier 1 #5 (Storage)** — [§12](#12-tier-1-5-storage).
 > **Tier 1 is complete**, and the toolchain is current — [§13](#13-toolchain-and-edge-to-edge).
-> Next: Tier 2, starting with Weather.
+> **Tier 2 #7 (Weather)** — [§14](#14-tier-2-7-weather). Next: Screen Time.
 
 ---
 
@@ -763,3 +763,87 @@ seven providers from the background: zero crashes.
 - Torch drift correction from an external change (no QS flashlight tile on the emulator).
 - The compass pushed a widget update every ~250 ms on the emulator — its throttle working
   against sensor noise. Worth measuring on a real Pixel 9.
+
+
+---
+
+## 14. Tier 2 #7: Weather
+
+The first widget whose data lives off the device, and so the first with a runtime
+permission, a network call, a cache, and failure states that persist rather than resolve
+themselves.
+
+**Faces:** 1×1 temperature · 2×1 icon + temperature · 2×2 icon + temperature + condition +
+range · 4×2 the same plus how old the reading is.
+
+### No key, no SDK
+
+Open-Meteo needs no API key and no account, which is what makes a keyless weather widget
+possible at all. The request is hand-rolled over `HttpURLConnection` and parsed with
+`org.json.JSONObject` — both in the platform. Pulling in Retrofit or OkHttp for a single
+GET would have cost more than the entire rest of this app; the whole widget added 24 KB.
+
+WMO codes (0-99) collapse to eight drawable conditions. Twenty-eight distinct icons at
+26dp would be illegible; what matters at a glance is coat, umbrella, or neither.
+Units follow the *locale*, not the location — Open-Meteo converts server-side so nothing is
+rounded twice.
+
+### Rendering never touches the network
+
+The renderer draws whatever the cache holds. `WeatherRefresh` is the only thing that
+fetches, and it is gated on staleness, so `onUpdate` firing does not mean a request goes
+out — which matters because `onUpdate` fires on the launcher's schedule and for every
+widget id at once. An `AtomicBoolean` keeps concurrent ids from each starting their own
+request for the same reading. `WeatherWidgetProvider` is the only provider that overrides
+`onUpdate`, and it renders from cache *first* so the widget is never blank while a request
+is in flight.
+
+Four states, in priority order, because a widget that shows "--" for all of them is
+unfixable by the user — it never says which thing is wrong:
+
+1. **No permission** — tapping opens the app, which is where it can be granted.
+2. **No reading yet** — granted, but nothing fetched.
+3. **Stale** — shown and labelled as old, dimmed to secondary. A three-hour-old temperature
+   still beats a dash.
+4. **Live**.
+
+### Foreground-only location
+
+The app requests `ACCESS_COARSE_LOCATION` and deliberately **not**
+`ACCESS_BACKGROUND_LOCATION`, which is a heavy permission for a temperature reading. The
+consequence is real: the platform returns null from location APIs whenever the process is
+in the background, which is exactly when a widget refresh runs.
+
+So every successful read is cached, background refreshes fall back to that cache, and the
+activity refreshes it on resume. It also never requests a *fresh* fix — only
+`getLastKnownLocation` — because weather is accurate to tens of kilometres and spinning up
+the radios on someone else's schedule is not this widget's business.
+
+### Verified on device
+Pixel 9 emulator, Android 17 (API 37). `adb emu geo fix` turned out not to populate
+last-known location without an active client, so this used
+`cmd location providers add-test-provider` after granting the shell the `MOCK_LOCATION`
+app-op.
+
+- **No permission**: dimmed icon, `--°`, "ALLOW LOCATION", tap opens the app.
+- **Granted**: coordinates cached on resume, tap fetched a live reading, and the widget
+  rendered `67° / CLOUDY / 76° / 66°`.
+- **Parsing checked against the wire**: the same request via curl returned
+  `temperature_2m: 67.1`, `weather_code: 3`, `max: 76.0`, `min: 65.9` — exactly what the
+  widget displayed.
+- **R8 release build** signed with the debug key and installed: all eight providers
+  broadcast from the background, zero crashes. (Its rendering was not separately
+  eyeballed — same RemoteViews path as debug, and R8 does not touch layouts.)
+- Release APK 145,540 B.
+
+A note on method: an intermediate "R8 broke location" reading was wrong. `run-as` cannot
+read a non-debuggable package's files, so empty output meant "cannot measure", not "cache
+not written". Worth remembering when comparing debug and release behaviour.
+
+### Not done
+- **Place name.** Reverse geocoding via `Geocoder` would let the 4×2 say where the reading
+  is from; it costs another round trip and can block.
+- **Hourly or multi-day forecast.** Open-Meteo returns it in the same call; it needs a
+  layout that can carry a row of columns.
+- **Manual location.** Useful when location is off entirely, and would remove the
+  permission from the critical path.

@@ -21,6 +21,8 @@ class WidgetActionReceiver : BroadcastReceiver() {
             }
 
             ACTION_TOGGLE_TORCH -> toggleTorch(context)
+
+            ACTION_REFRESH_WEATHER -> refreshWeather(context)
         }
     }
 
@@ -54,8 +56,25 @@ class WidgetActionReceiver : BroadcastReceiver() {
         }
     }
 
+    /**
+     * A tap is an explicit "get me a fresh reading", so it forces past the staleness gate.
+     * Blocks on the network, hence goAsync plus a thread.
+     */
+    private fun refreshWeather(context: Context) {
+        Haptics.click(context)
+        val pendingResult = goAsync()
+        thread(name = "WeatherRefreshThread") {
+            try {
+                WeatherRefresh.runBlocking(context, force = true)
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
     companion object {
         const val ACTION_TOGGLE_RINGER = "com.yaksh.nothingwidgets.action.TOGGLE_RINGER"
         const val ACTION_TOGGLE_TORCH = "com.yaksh.nothingwidgets.action.TOGGLE_TORCH"
+        const val ACTION_REFRESH_WEATHER = "com.yaksh.nothingwidgets.action.REFRESH_WEATHER"
     }
 }

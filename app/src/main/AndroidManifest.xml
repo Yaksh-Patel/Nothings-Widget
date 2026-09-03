@@ -18,6 +18,9 @@
         android:required="false" />
 
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Weather. Coarse only: the forecast is the same across tens of kilometres. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -81,6 +84,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/ringer_toggle_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WeatherWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_widget_info" />
         </receiver>
 
         <receiver

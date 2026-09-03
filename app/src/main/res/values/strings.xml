@@ -28,6 +28,7 @@
     <string name="action_pin_battery">Pin battery widget</string>
     <string name="action_pin_torch">Pin torch widget</string>
     <string name="action_pin_storage">Pin storage widget</string>
+    <string name="action_pin_weather">Pin weather widget</string>
     <string name="pin_fallback_message">Open the home screen picker and add the widget manually.</string>
 
     <string name="permission_policy_body">Notification policy access helps the ringer toggle stay consistent on stricter OEM builds when bouncing between ring and vibrate.</string>
@@ -44,7 +45,7 @@
     <string name="status_compass_missing_sensor">Compass widget cannot run because the device is missing the required sensor stack.</string>
     <string name="status_compass_waiting">Compass widget is ready and waiting for the first heading.</string>
     <string name="status_compass_ready">Compass widget is live at %1$d degrees, %2$s.</string>
-    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d.</string>
+    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d, weather %8$d.</string>
     <string name="status_service_running">Live sensor service should be running right now.</string>
     <string name="status_service_idle">Live sensor service is idle until a steps or compass widget needs it.</string>
 
@@ -85,6 +86,29 @@
     <string name="widget_battery_description">Charge level on a dot ring</string>
     <string name="widget_torch_description">Flashlight, one tap</string>
     <string name="widget_storage_description">Free space on a dot ring</string>
+    <string name="widget_weather_description">Current conditions, keyless</string>
+
+    <string name="widget_weather_degrees_c">%1$d\u00B0</string>
+    <string name="widget_weather_degrees_f">%1$d\u00B0</string>
+    <string name="widget_weather_range">%1$s / %2$s</string>
+    <string name="widget_weather_placeholder">--\u00B0</string>
+    <string name="widget_weather_no_permission_short">--\u00B0</string>
+    <string name="widget_weather_no_permission">Allow location</string>
+    <string name="widget_weather_waiting">Waiting for a fix</string>
+    <string name="widget_weather_just_now">Just now</string>
+    <string name="widget_weather_minutes_ago">%1$d min ago</string>
+    <string name="widget_weather_hours_ago">%1$d h ago</string>
+    <string name="widget_weather_preview_temp">18\u00B0</string>
+
+    <string name="weather_clear">Clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_thunderstorm">Thunderstorm</string>
+    <string name="weather_unknown">Unknown</string>
     <string name="widget_storage_free">Free</string>
     <string name="widget_storage_free_low">Nearly full</string>
     <string name="widget_storage_of_total">of %1$s</string>
@@ -122,6 +146,10 @@
 
     <!-- Notifications -->
     <string name="action_grant_notifications">Allow notifications</string>
+    <string name="action_grant_location">Allow location</string>
+    <string name="permission_location_body">The weather widget needs a coarse location to know which forecast to ask for. It uses whatever position the phone already has — it never requests a fresh fix — and the coordinates are sent only to Open-Meteo, which needs no account or API key.</string>
+    <string name="status_location_ready">Location is allowed. Weather can update.</string>
+    <string name="status_location_needed">Location is not allowed, so the weather widget cannot pick a forecast.</string>
     <string name="permission_notification_body">Android 13+ hides the background service notification without this. The service still runs; you just cannot see or reach it.</string>
     <string name="status_notifications_ready">Notifications are allowed.</string>
     <string name="status_notifications_needed">Notifications are blocked, so the service runs invisibly.</string>

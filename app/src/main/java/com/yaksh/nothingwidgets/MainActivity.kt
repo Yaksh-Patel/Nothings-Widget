@@ -23,6 +23,7 @@ import android.widget.Toast
 import android.app.Activity
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.AudioController
+import com.yaksh.nothingwidgets.util.LocationReader
 import com.yaksh.nothingwidgets.util.RingerMode
 import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
@@ -32,6 +33,7 @@ import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
 import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
 import com.yaksh.nothingwidgets.widget.StorageWidgetProvider
+import com.yaksh.nothingwidgets.widget.WeatherWidgetProvider
 import com.yaksh.nothingwidgets.widget.TorchWidgetProvider
 import com.yaksh.nothingwidgets.widget.WidgetPresence
 import com.yaksh.nothingwidgets.widget.WidgetRenderCoordinator
@@ -43,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var policyStatus: TextView
     private lateinit var liveSyncStatus: TextView
     private lateinit var notificationStatus: TextView
+    private lateinit var locationStatus: TextView
     private lateinit var stepsStatus: TextView
     private lateinit var compassStatus: TextView
     private lateinit var widgetStatus: TextView
@@ -58,6 +61,8 @@ class MainActivity : Activity() {
     private lateinit var pinBatteryButton: Button
     private lateinit var pinTorchButton: Button
     private lateinit var pinStorageButton: Button
+    private lateinit var pinWeatherButton: Button
+    private lateinit var locationPermissionButton: Button
     private lateinit var refreshButton: Button
     private lateinit var goalValue: TextView
     private lateinit var goalSummary: TextView
@@ -139,6 +144,19 @@ class MainActivity : Activity() {
             requestPin(StorageWidgetProvider::class.java)
         }
 
+        pinWeatherButton.setOnClickListener {
+            tap(it)
+            requestPin(WeatherWidgetProvider::class.java)
+        }
+
+        locationPermissionButton.setOnClickListener {
+            tap(it)
+            requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION),
+                REQUEST_LOCATION_PERMISSION
+            )
+        }
+
         refreshButton.setOnClickListener {
             tap(it)
             WidgetRenderCoordinator.updateAll(this)
@@ -150,6 +168,9 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         syncGoalFromPrefs()
+        // Foreground is the only place a live position is available, so keep the cache the
+        // weather widget falls back to warm while we are here.
+        LocationReader.refreshCache(this)
         SensorServiceController.sync(this)
         WidgetRenderCoordinator.updateAll(this)
         updateStatus()
@@ -230,7 +251,8 @@ class MainActivity : Activity() {
             allIds.clockIds.size,
             allIds.batteryIds.size,
             allIds.torchIds.size,
-            allIds.storageIds.size
+            allIds.storageIds.size,
+            allIds.weatherIds.size
         )
 
         serviceStatus.text = if (SensorServiceController.shouldRun(this)) {
@@ -251,6 +273,14 @@ class MainActivity : Activity() {
 
         // POST_NOTIFICATIONS only exists from API 33. Below that, notifications are on
         // by default and there is nothing to ask for.
+        val locationGranted = LocationReader.hasPermission(this)
+        locationStatus.text = if (locationGranted) {
+            getString(R.string.status_location_ready)
+        } else {
+            getString(R.string.status_location_needed)
+        }
+        locationPermissionButton.isEnabled = !locationGranted
+
         val notificationsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
@@ -327,7 +357,10 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_ACTIVITY_PERMISSION || requestCode == REQUEST_NOTIFICATION_PERMISSION) {
+        if (requestCode == REQUEST_ACTIVITY_PERMISSION ||
+            requestCode == REQUEST_NOTIFICATION_PERMISSION ||
+            requestCode == REQUEST_LOCATION_PERMISSION
+        ) {
             SensorServiceController.sync(this)
             WidgetRenderCoordinator.updateAll(this)
             updateStatus()
@@ -339,6 +372,7 @@ class MainActivity : Activity() {
         policyStatus = findViewById(R.id.policyStatus)
         liveSyncStatus = findViewById(R.id.liveSyncStatus)
         notificationStatus = findViewById(R.id.notificationStatus)
+        locationStatus = findViewById(R.id.locationStatus)
         stepsStatus = findViewById(R.id.stepsStatus)
         compassStatus = findViewById(R.id.compassStatus)
         widgetStatus = findViewById(R.id.widgetStatus)
@@ -354,6 +388,8 @@ class MainActivity : Activity() {
         pinBatteryButton = findViewById(R.id.pinBatteryButton)
         pinTorchButton = findViewById(R.id.pinTorchButton)
         pinStorageButton = findViewById(R.id.pinStorageButton)
+        pinWeatherButton = findViewById(R.id.pinWeatherButton)
+        locationPermissionButton = findViewById(R.id.locationPermissionButton)
         refreshButton = findViewById(R.id.refreshButton)
         goalValue = findViewById(R.id.goalValue)
         goalSummary = findViewById(R.id.goalSummary)
@@ -371,6 +407,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_ACTIVITY_PERMISSION = 2
         private const val REQUEST_NOTIFICATION_PERMISSION = 3
+        private const val REQUEST_LOCATION_PERMISSION = 4
         private const val GOAL_MIN = 3_000
         private const val GOAL_MAX = 20_000
         private const val GOAL_STEP = 500
