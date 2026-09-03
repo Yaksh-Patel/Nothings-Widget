@@ -27,13 +27,8 @@ sparse. Built for Android 12+.
 | **Clock** | Time and date across four faces. Hour at full weight, minute at 60 % — hierarchy by opacity, not size. |
 | **Battery** | Charge on the shared dot ring. Three states: charging, plugged-but-idle, on battery — and red only when the level is genuinely low. |
 | **Torch** | Flashlight toggle. Inverts to a filled orb when on, rather than turning red. Holds the service while lit, because Android puts the torch out when the process that lit it dies. |
-| **Storage** | Free space on the shared dot ring. Red when nearly full. |
-| **Weather** | Current conditions from Open-Meteo. No API key, no account, no third-party SDK. |
 | **Screen time** | Foreground time today against a budget you set. Fills as you spend it; red past the line. |
-| **Calendar** | Your next event. Counts down live in the last hour before it starts. |
-| **Data usage** | Mobile data this month against a cap you set. Wi-Fi shown, never counted. |
 | **Network speed** | Live throughput. The one widget that needs a running service — and pauses when the screen is off. |
-| **Do Not Disturb** | One-tap DND. Always shows the true state; only changing it needs the grant. |
 | **Ringer** | One-tap cycle through ring / vibrate / silent, with the current mode drawn as a live orb. Turns red on silent. |
 | **Steps** | Daily step count against a goal you set in-app, rendered as a dot-matrix progress ring. |
 | **Compass** | Live heading with a drawn dial and needle. |
@@ -46,7 +41,7 @@ cell arithmetic, no fixed 2×2 assumption.
 
 Deliberately plain Android. No Compose, no Glance, no DI framework, and **no dependencies
 at all** — not even `androidx`. Classic `RemoteViews` widgets with the visuals drawn onto
-bitmaps at render time. The release APK is **~100 KB**.
+bitmaps at render time.
 
 ```
 widget/
@@ -54,34 +49,23 @@ widget/
 ├── BatteryWidgetProvider         ┐
 ├── ClockWidgetProvider           │
 ├── TorchWidgetProvider           │
-├── StorageWidgetProvider         │
-├── WeatherWidgetProvider         │
 ├── ScreenTimeWidgetProvider      │
-├── CalendarWidgetProvider        │
-├── DataUsageWidgetProvider       │
 ├── SpeedWidgetProvider           │
-├── DndWidgetProvider             │
 ├── CompassWidgetProvider         ├─ one provider per widget type
 ├── StepsWidgetProvider           │
 ├── RingerToggleWidgetProvider    ┘
 ├── WidgetRenderCoordinator       the widget catalog; decides what needs redrawing
 ├── WidgetPresence                tracks which widgets are actually pinned
 ├── SystemStateObserver           live ringer/volume/battery/DND sync (opt-in)
-├── WeatherRefresh                decides when the weather is worth fetching
 ├── SensorServiceController       starts/stops the sensor stream on demand
 └── renderers/
     ├── WidgetRenderer            renderer interface
     ├── BatteryWidgetRenderer     ┐
     ├── ClockWidgetRenderer       │
     ├── TorchWidgetRenderer       │
-    ├── StorageWidgetRenderer     │
-    ├── WeatherWidgetRenderer     │
-    ├── ScreenTimeWidgetRenderer  │
-    ├── CalendarWidgetRenderer    │
-    ├── DataUsageWidgetRenderer   │
-    ├── SpeedWidgetRenderer       │
-    ├── DndWidgetRenderer         │
-    ├── CompassWidgetRenderer     ├─ one renderer per widget type
+            ├── ScreenTimeWidgetRenderer  │
+            ├── SpeedWidgetRenderer       │
+        ├── CompassWidgetRenderer     ├─ one renderer per widget type
     ├── StepsWidgetRenderer       │
     ├── RingerWidgetRenderer      ┘
     └── WidgetArtFactory          canvas drawing (dot rings, dials, needles)
@@ -89,9 +73,7 @@ widget/
 service/WidgetSensorService       foreground service for live sensor data
 data/WidgetPrefs                  SharedPreferences-backed settings
 util/                             CompassMath, AudioController, BatteryReader, TorchController,
-                                  StorageReader, WeatherFetcher, LocationReader,
-                                  ScreenTimeReader, CalendarReader, DataUsageReader,
-                                  NetworkSpeedSampler, DndController, Haptics
+                                  ScreenTimeReader, NetworkSpeedSampler, Haptics
 ```
 
 **Adding a widget is one place.** `WidgetRenderCoordinator.catalog` is the single list of
@@ -116,9 +98,6 @@ Two things worth calling out, because they're where the naive version falls over
   process and re-formats on the minute, so there is no service, no alarm, and no
   `updatePeriodMillis`. Its renderer runs once on placement to attach a click target and
   then never again.
-- **Weather never fetches from the renderer.** Rendering draws from cache and says how old
-  it is; `WeatherRefresh` is the only thing that hits the network, gated on staleness. So
-  `onUpdate` firing does not mean a request goes out.
 - **Speed sampling pauses with the screen.** `TrafficStats` gives totals, not a rate, so a
   speed only exists between two samples — the one widget here that genuinely needs a
   running process. It samples once a second while the screen is on and stops dead when it

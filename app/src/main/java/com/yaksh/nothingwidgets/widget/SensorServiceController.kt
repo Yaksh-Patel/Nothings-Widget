@@ -96,8 +96,7 @@ object SensorServiceController {
         WidgetPrefs.isLiveSyncEnabled(context) && (
             WidgetPresence.hasRingerWidgets(context) ||
                 WidgetPresence.hasBatteryWidgets(context) ||
-                WidgetPresence.hasTorchWidgets(context) ||
-                WidgetPresence.hasDndWidgets(context)
+                WidgetPresence.hasTorchWidgets(context)
             )
 
     /** True if ACTIVITY_RECOGNITION has been granted. */

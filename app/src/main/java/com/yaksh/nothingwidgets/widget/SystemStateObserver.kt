@@ -4,14 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.app.NotificationManager
 import android.media.AudioManager
 import android.os.Build
 import com.yaksh.nothingwidgets.util.BatteryReader
 
 /**
- * Keeps the ringer, battery and Do Not Disturb widgets in step with changes made outside
- * them — the hardware volume keys, the DND tile, plugging in a charger, the level dropping.
+ * Keeps the ringer and battery widgets in step with changes made outside them — the
+ * hardware volume keys, Do Not Disturb, plugging in a charger, the level dropping.
  *
  * **This has to be a dynamic receiver.** Every broadcast it needs is implicit and none are
  * on Android's exemption list, so a manifest-declared receiver is never delivered on
@@ -33,9 +32,6 @@ class SystemStateObserver private constructor() : BroadcastReceiver() {
         when (intent.action) {
             AudioManager.RINGER_MODE_CHANGED_ACTION, VOLUME_CHANGED_ACTION ->
                 WidgetRenderCoordinator.updateProvider(context, RingerToggleWidgetProvider::class.java)
-
-            NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED ->
-                WidgetRenderCoordinator.updateProvider(context, DndWidgetProvider::class.java)
 
             Intent.ACTION_BATTERY_CHANGED -> {
                 // ACTION_BATTERY_CHANGED fires on temperature and voltage drift too, which
@@ -61,7 +57,6 @@ class SystemStateObserver private constructor() : BroadcastReceiver() {
                 addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
                 addAction(VOLUME_CHANGED_ACTION)
                 addAction(Intent.ACTION_BATTERY_CHANGED)
-                addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
             }
             // RECEIVER_NOT_EXPORTED landed in API 33; minSdk here is 31. These are all
             // protected system broadcasts, so the un-flagged overload is equivalent on 31-32.

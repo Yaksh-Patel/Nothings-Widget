@@ -24,15 +24,10 @@ import android.widget.Toast
 import android.app.Activity
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.AudioController
-import com.yaksh.nothingwidgets.util.CalendarReader
-import com.yaksh.nothingwidgets.util.LocationReader
 import com.yaksh.nothingwidgets.util.RingerMode
 import com.yaksh.nothingwidgets.util.ScreenTimeReader
 import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
-import com.yaksh.nothingwidgets.widget.CalendarWidgetProvider
-import com.yaksh.nothingwidgets.widget.DataUsageWidgetProvider
-import com.yaksh.nothingwidgets.widget.DndWidgetProvider
 import com.yaksh.nothingwidgets.widget.SpeedWidgetProvider
 import com.yaksh.nothingwidgets.widget.ClockWidgetProvider
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
@@ -40,8 +35,6 @@ import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
 import com.yaksh.nothingwidgets.widget.ScreenTimeWidgetProvider
 import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
-import com.yaksh.nothingwidgets.widget.StorageWidgetProvider
-import com.yaksh.nothingwidgets.widget.WeatherWidgetProvider
 import com.yaksh.nothingwidgets.widget.TorchWidgetProvider
 import com.yaksh.nothingwidgets.widget.WidgetPresence
 import com.yaksh.nothingwidgets.widget.WidgetRenderCoordinator
@@ -57,20 +50,15 @@ class MainActivity : Activity() {
     private lateinit var notificationPermissionButton: Button
     private lateinit var liveSyncButton: Button
     private lateinit var usageAccessButton: Button
-    private lateinit var calendarPermissionButton: Button
-    private lateinit var locationPermissionButton: Button
     private lateinit var refreshButton: Button
     private lateinit var goalValue: TextView
     private lateinit var goalSummary: TextView
     private lateinit var goalSeekBar: SeekBar
     private lateinit var screenTimeBudgetValue: TextView
     private lateinit var screenTimeSeekBar: SeekBar
-    private lateinit var dataCapValue: TextView
-    private lateinit var dataCapSeekBar: SeekBar
 
     private var pendingStepGoal = WidgetPrefs.DEFAULT_STEP_GOAL
     private var pendingScreenTimeBudget = WidgetPrefs.DEFAULT_SCREEN_TIME_BUDGET_MINUTES
-    private var pendingDataCapGb = WidgetPrefs.DEFAULT_DATA_CAP_GB
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,7 +67,6 @@ class MainActivity : Activity() {
         bindViews()
         configureGoalControls()
         configureScreenTimeControls()
-        configureDataCapControls()
 
         notificationPolicyButton.setOnClickListener {
             tap(it)
@@ -113,26 +100,10 @@ class MainActivity : Activity() {
             updateStatus()
         }
 
-        locationPermissionButton.setOnClickListener {
-            tap(it)
-            requestPermissions(
-                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION),
-                REQUEST_LOCATION_PERMISSION
-            )
-        }
-
         usageAccessButton.setOnClickListener {
             tap(it)
             // Usage access has no runtime dialog; the user grants it in Settings.
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-        }
-
-        calendarPermissionButton.setOnClickListener {
-            tap(it)
-            requestPermissions(
-                arrayOf(Manifest.permission.READ_CALENDAR),
-                REQUEST_CALENDAR_PERMISSION
-            )
         }
 
         refreshButton.setOnClickListener {
@@ -147,10 +118,6 @@ class MainActivity : Activity() {
         super.onResume()
         syncGoalFromPrefs()
         syncScreenTimeFromPrefs()
-        syncDataCapFromPrefs()
-        // Foreground is the only place a live position is available, so keep the cache the
-        // weather widget falls back to warm while we are here.
-        LocationReader.refreshCache(this)
         SensorServiceController.sync(this)
         WidgetRenderCoordinator.updateAll(this)
         updateStatus()
@@ -188,9 +155,7 @@ class MainActivity : Activity() {
         val hasStepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
         val hasCompassSensor = SensorServiceController.hasCompassSupport(this)
         val liveSyncOn = WidgetPrefs.isLiveSyncEnabled(this)
-        val calendarGranted = CalendarReader.hasPermission(this)
         val usageGranted = ScreenTimeReader.hasUsageAccess(this)
-        val locationGranted = LocationReader.hasPermission(this)
         // POST_NOTIFICATIONS only exists from API 33. Below that, notifications are on by
         // default and there is nothing to ask for.
         val notificationsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -211,12 +176,8 @@ class MainActivity : Activity() {
                 else getString(R.string.status_policy_needed))
             add(if (liveSyncOn) getString(R.string.status_live_sync_on)
                 else getString(R.string.status_live_sync_off))
-            add(if (calendarGranted) getString(R.string.status_calendar_ready)
-                else getString(R.string.status_calendar_needed))
             add(if (usageGranted) getString(R.string.status_usage_ready)
                 else getString(R.string.status_usage_needed))
-            add(if (locationGranted) getString(R.string.status_location_ready)
-                else getString(R.string.status_location_needed))
             add(if (notificationsGranted) getString(R.string.status_notifications_ready)
                 else getString(R.string.status_notifications_needed))
             add(
@@ -254,9 +215,7 @@ class MainActivity : Activity() {
             if (liveSyncOn) R.string.action_live_sync_disable else R.string.action_live_sync_enable
         )
 
-        calendarPermissionButton.isEnabled = !calendarGranted
         usageAccessButton.isEnabled = !usageGranted
-        locationPermissionButton.isEnabled = !locationGranted
         notificationPermissionButton.isEnabled = !notificationsGranted
         notificationPolicyButton.isEnabled = !policyGranted
         activityPermissionButton.isEnabled = hasStepSensor && !activityGranted
@@ -337,40 +296,6 @@ class MainActivity : Activity() {
         syncGoalFromPrefs()
     }
 
-    private fun configureDataCapControls() {
-        dataCapSeekBar.max = DATA_CAP_MAX_PROGRESS
-        dataCapSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                pendingDataCapGb = progressToDataCap(progress)
-                dataCapValue.text = getString(R.string.data_cap_value, pendingDataCapGb)
-            }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
-
-            override fun onStopTrackingTouch(seekBar: SeekBar) {
-                tap(seekBar)
-                WidgetPrefs.writeDataCapGb(this@MainActivity, pendingDataCapGb)
-                WidgetRenderCoordinator.updateProvider(
-                    this@MainActivity, DataUsageWidgetProvider::class.java
-                )
-                updateStatus()
-            }
-        })
-        syncDataCapFromPrefs()
-    }
-
-    private fun syncDataCapFromPrefs() {
-        pendingDataCapGb = WidgetPrefs.readDataCapGb(this).coerceIn(DATA_CAP_MIN_GB, DATA_CAP_MAX_GB)
-        dataCapSeekBar.progress = dataCapToProgress(pendingDataCapGb)
-        dataCapValue.text = getString(R.string.data_cap_value, pendingDataCapGb)
-    }
-
-    private fun dataCapToProgress(gb: Int): Int =
-        ((gb - DATA_CAP_MIN_GB) / DATA_CAP_STEP_GB).coerceIn(0, DATA_CAP_MAX_PROGRESS)
-
-    private fun progressToDataCap(progress: Int): Int =
-        DATA_CAP_MIN_GB + (progress.coerceIn(0, DATA_CAP_MAX_PROGRESS) * DATA_CAP_STEP_GB)
-
     private fun configureScreenTimeControls() {
         screenTimeSeekBar.max = SCREEN_TIME_MAX_PROGRESS
         screenTimeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -443,9 +368,7 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_ACTIVITY_PERMISSION ||
-            requestCode == REQUEST_NOTIFICATION_PERMISSION ||
-            requestCode == REQUEST_LOCATION_PERMISSION ||
-            requestCode == REQUEST_CALENDAR_PERMISSION
+            requestCode == REQUEST_NOTIFICATION_PERMISSION
         ) {
             SensorServiceController.sync(this)
             WidgetRenderCoordinator.updateAll(this)
@@ -462,16 +385,12 @@ class MainActivity : Activity() {
         notificationPermissionButton = findViewById(R.id.notificationPermissionButton)
         liveSyncButton = findViewById(R.id.liveSyncButton)
         usageAccessButton = findViewById(R.id.usageAccessButton)
-        calendarPermissionButton = findViewById(R.id.calendarPermissionButton)
-        locationPermissionButton = findViewById(R.id.locationPermissionButton)
         refreshButton = findViewById(R.id.refreshButton)
         goalValue = findViewById(R.id.goalValue)
         goalSummary = findViewById(R.id.goalSummary)
         goalSeekBar = findViewById(R.id.goalSeekBar)
         screenTimeBudgetValue = findViewById(R.id.screenTimeBudgetValue)
         screenTimeSeekBar = findViewById(R.id.screenTimeSeekBar)
-        dataCapValue = findViewById(R.id.dataCapValue)
-        dataCapSeekBar = findViewById(R.id.dataCapSeekBar)
     }
 
     private fun goalToProgress(goalSteps: Int): Int {
@@ -485,8 +404,6 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_ACTIVITY_PERMISSION = 2
         private const val REQUEST_NOTIFICATION_PERMISSION = 3
-        private const val REQUEST_LOCATION_PERMISSION = 4
-        private const val REQUEST_CALENDAR_PERMISSION = 5
         private const val GOAL_MIN = 3_000
         private const val GOAL_MAX = 20_000
         private const val GOAL_STEP = 500
@@ -496,9 +413,5 @@ class MainActivity : Activity() {
         private const val SCREEN_TIME_STEP_MINUTES = 15
         private const val SCREEN_TIME_MAX_PROGRESS =
             (SCREEN_TIME_MAX_MINUTES - SCREEN_TIME_MIN_MINUTES) / SCREEN_TIME_STEP_MINUTES
-        private const val DATA_CAP_MIN_GB = 1
-        private const val DATA_CAP_MAX_GB = 200
-        private const val DATA_CAP_STEP_GB = 1
-        private const val DATA_CAP_MAX_PROGRESS = (DATA_CAP_MAX_GB - DATA_CAP_MIN_GB) / DATA_CAP_STEP_GB
     }
 }

@@ -31,9 +31,7 @@ object WidgetPresence {
 
     fun hasTorchWidgets(context: Context): Boolean = has(context, TorchWidgetProvider::class.java)
 
-    fun hasDndWidgets(context: Context): Boolean = has(context, DndWidgetProvider::class.java)
 
     fun hasSpeedWidgets(context: Context): Boolean = has(context, SpeedWidgetProvider::class.java)
 
-    fun hasWeatherWidgets(context: Context): Boolean = has(context, WeatherWidgetProvider::class.java)
 }

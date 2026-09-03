@@ -29,7 +29,6 @@ import com.yaksh.nothingwidgets.util.NetworkSpeedSampler
 import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
-import com.yaksh.nothingwidgets.widget.DndWidgetProvider
 import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
 import com.yaksh.nothingwidgets.widget.SpeedWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
@@ -65,7 +64,7 @@ class WidgetSensorService : Service(), SensorEventListener {
     private val speedSampler = NetworkSpeedSampler()
     private var speedHandler: Handler? = null
     private var screenReceiver: BroadcastReceiver? = null
-    private var lastPublishedSpeed: NetworkSpeed? = null
+    private var lastPublishedKey: String? = null
 
     /**
      * Samples throughput once a second while the screen is on.
@@ -77,8 +76,11 @@ class WidgetSensorService : Service(), SensorEventListener {
     private val speedTick = object : Runnable {
         override fun run() {
             val speed = speedSampler.sample()
-            if (speed != null && speed != lastPublishedSpeed) {
-                lastPublishedSpeed = speed
+            // Gate on what the widget draws, not on the raw counters: those move on every
+            // sample, which meant a RemoteViews push every second whether or not a single
+            // digit had changed.
+            if (speed != null && speed.displayKey != lastPublishedKey) {
+                lastPublishedKey = speed.displayKey
                 WidgetPrefs.recordSpeed(this@WidgetSensorService, speed)
                 WidgetRenderCoordinator.updateProvider(
                     this@WidgetSensorService, SpeedWidgetProvider::class.java
@@ -283,7 +285,7 @@ class WidgetSensorService : Service(), SensorEventListener {
     private fun stopSpeedSampling() {
         speedHandler?.removeCallbacks(speedTick)
         speedHandler = null
-        lastPublishedSpeed = null
+        lastPublishedKey = null
     }
 
     private fun registerActiveSensors(): Boolean {

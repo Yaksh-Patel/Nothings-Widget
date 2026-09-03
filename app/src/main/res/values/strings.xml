@@ -51,13 +51,8 @@
     <string name="widget_clock_name">Clock</string>
     <string name="widget_battery_name">Battery</string>
     <string name="widget_torch_name">Torch</string>
-    <string name="widget_storage_name">Storage</string>
-    <string name="widget_weather_name">Weather</string>
     <string name="widget_screen_time_name">Screen time</string>
-    <string name="widget_calendar_name">Calendar</string>
-    <string name="widget_data_name">Data usage</string>
     <string name="widget_speed_name">Network speed</string>
-    <string name="widget_dnd_name">Do Not Disturb</string>
     <string name="action_pin_format">Pin %1$s widget</string>
     <string name="widget_steps_title">Steps</string>
     <string name="widget_compass_title">Compass</string>
@@ -94,27 +89,7 @@
     <string name="widget_clock_description">Time and date, no battery cost</string>
     <string name="widget_battery_description">Charge level on a dot ring</string>
     <string name="widget_torch_description">Flashlight, one tap</string>
-    <string name="widget_storage_description">Free space on a dot ring</string>
-    <string name="widget_weather_description">Current conditions, keyless</string>
     <string name="widget_screen_time_description">Time on screen against a budget</string>
-    <string name="widget_calendar_description">Your next event</string>
-
-    <string name="widget_dnd_description">Do Not Disturb, one tap</string>
-    <string name="widget_dnd_off">Off</string>
-    <string name="widget_dnd_priority">Priority</string>
-    <string name="widget_dnd_alarms">Alarms only</string>
-    <string name="widget_dnd_silence">Total silence</string>
-    <string name="widget_dnd_no_access">Needs access</string>
-
-    <string name="widget_data_description">Mobile data this month</string>
-    <string name="widget_data_mobile">Mobile</string>
-    <string name="widget_data_over">Over cap</string>
-    <string name="widget_data_allow">Allow access</string>
-    <string name="widget_data_locked">--</string>
-    <string name="widget_data_unavailable">n/a</string>
-    <string name="widget_data_unavailable_label">Unavailable</string>
-    <string name="widget_data_wifi">Wi\u2011Fi %1$s</string>
-    <string name="widget_data_preview_value">4.2 GB</string>
 
     <string name="widget_speed_description">Live network speed (keeps a service running)</string>
     <string name="widget_speed_down">Down</string>
@@ -127,21 +102,8 @@
     <string name="widget_speed_mb_decimal">%1$.1f MB</string>
     <string name="widget_speed_preview_down">1.8 MB</string>
     <string name="widget_speed_preview_up">240 KB</string>
-    <string name="widget_calendar_now">Now</string>
-    <string name="widget_calendar_starts_in">Starts in</string>
-    <string name="widget_calendar_all_day">All day</string>
-    <string name="widget_calendar_tomorrow_at">Tomorrow %1$s</string>
-    <string name="widget_calendar_day_at">%1$s %2$s</string>
-    <string name="widget_calendar_range">%1$s \u2013 %2$s</string>
-    <string name="widget_calendar_until">Until %1$s</string>
-    <string name="widget_calendar_empty_lead">Clear</string>
-    <string name="widget_calendar_empty_title">Nothing scheduled</string>
-    <string name="widget_calendar_untitled">Untitled event</string>
-    <string name="widget_calendar_no_permission">Locked</string>
-    <string name="widget_calendar_no_permission_title">Allow calendar</string>
-    <string name="widget_calendar_preview_lead">Tomorrow 09:30</string>
-    <string name="widget_calendar_preview_title">Design review</string>
-    <string name="widget_calendar_preview_range">09:30 \u2013 10:15</string>
+    <!-- Since-boot totals, which is what TrafficStats actually knows. -->
+    <string name="widget_speed_totals">\u2193 %1$s  \u2191 %2$s</string>
     <string name="widget_screen_time_label">Screen time</string>
     <string name="widget_screen_time_over">Over budget</string>
     <string name="widget_screen_time_allow">Allow access</string>
@@ -154,32 +116,6 @@
     <string name="widget_screen_time_of_budget">of %1$s</string>
     <string name="widget_screen_time_preview_value">2h 14m</string>
 
-    <string name="widget_weather_degrees_c">%1$d\u00B0</string>
-    <string name="widget_weather_degrees_f">%1$d\u00B0</string>
-    <string name="widget_weather_range">%1$s / %2$s</string>
-    <string name="widget_weather_placeholder">--\u00B0</string>
-    <string name="widget_weather_no_permission_short">--\u00B0</string>
-    <string name="widget_weather_no_permission">Allow location</string>
-    <string name="widget_weather_waiting">Waiting for a fix</string>
-    <string name="widget_weather_just_now">Just now</string>
-    <string name="widget_weather_minutes_ago">%1$d min ago</string>
-    <string name="widget_weather_hours_ago">%1$d h ago</string>
-    <string name="widget_weather_preview_temp">18\u00B0</string>
-
-    <string name="weather_clear">Clear</string>
-    <string name="weather_partly_cloudy">Partly cloudy</string>
-    <string name="weather_cloudy">Cloudy</string>
-    <string name="weather_fog">Fog</string>
-    <string name="weather_drizzle">Drizzle</string>
-    <string name="weather_rain">Rain</string>
-    <string name="weather_snow">Snow</string>
-    <string name="weather_thunderstorm">Thunderstorm</string>
-    <string name="weather_unknown">Unknown</string>
-    <string name="widget_storage_free">Free</string>
-    <string name="widget_storage_free_low">Nearly full</string>
-    <string name="widget_storage_of_total">of %1$s</string>
-    <string name="widget_storage_unavailable">N/A</string>
-    <string name="widget_storage_preview_value">84 GB</string>
     <string name="widget_torch_on">On</string>
     <string name="widget_torch_off">Off</string>
     <string name="widget_torch_unavailable">No flash</string>
@@ -212,12 +148,7 @@
 
     <!-- Notifications -->
     <string name="action_grant_notifications">Allow notifications</string>
-    <string name="action_grant_location">Allow location</string>
     <string name="action_grant_usage">Open usage access settings</string>
-    <string name="action_grant_calendar">Allow calendar</string>
-    <string name="permission_calendar_body">The calendar widget reads your next event so it can show it on the home screen. It only ever reads, and only the next event within a week.</string>
-    <string name="status_calendar_ready">Calendar access is allowed.</string>
-    <string name="status_calendar_needed">Calendar access is not allowed, so the next event cannot be read.</string>
     <string name="permission_usage_body">Screen time needs Usage access, which Android does not ask for with a dialog — you grant it by finding this app in a Settings list. The button opens that page directly.</string>
     <string name="status_usage_ready">Usage access is granted. Screen time can read today\'s total.</string>
     <string name="status_usage_needed">Usage access is not granted, so screen time has nothing to show.</string>
@@ -227,14 +158,6 @@
     <string name="screen_time_range_low">1h</string>
     <string name="screen_time_range_high">12h</string>
 
-    <string name="data_cap_title">Mobile data cap</string>
-    <string name="data_cap_body">The data widget fills its ring against this and turns red once you pass it. Wi\u2011Fi is shown but never counted.</string>
-    <string name="data_cap_value">%1$d GB</string>
-    <string name="data_cap_range_low">1 GB</string>
-    <string name="data_cap_range_high">200 GB</string>
-    <string name="permission_location_body">The weather widget needs a coarse location to know which forecast to ask for. It uses whatever position the phone already has — it never requests a fresh fix — and the coordinates are sent only to Open-Meteo, which needs no account or API key.</string>
-    <string name="status_location_ready">Location is allowed. Weather can update.</string>
-    <string name="status_location_needed">Location is not allowed, so the weather widget cannot pick a forecast.</string>
     <string name="permission_notification_body">Android 13+ hides the background service notification without this. The service still runs; you just cannot see or reach it.</string>
     <string name="status_notifications_ready">Notifications are allowed.</string>
     <string name="status_notifications_needed">Notifications are blocked, so the service runs invisibly.</string>

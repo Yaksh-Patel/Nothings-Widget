@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.text.format.Formatter
 import android.util.SizeF
 import android.widget.RemoteViews
 import com.yaksh.nothingwidgets.MainActivity
@@ -42,13 +43,18 @@ object SpeedWidgetRenderer : WidgetRenderer {
         val unit = context.getString(
             if (speed.isIdle) R.string.widget_speed_idle else R.string.widget_speed_unit
         )
+        val totals = context.getString(
+            R.string.widget_speed_totals,
+            Formatter.formatShortFileSize(context, speed.totalRxBytes),
+            Formatter.formatShortFileSize(context, speed.totalTxBytes)
+        )
 
         val views = RemoteViews(
             mapOf(
-                SizeF(40f, 40f) to build(context, R.layout.widget_speed_1x1, speed, down, up, unit, Slots.DOWN),
-                SizeF(110f, 40f) to build(context, R.layout.widget_speed_2x1, speed, down, up, unit, Slots.DOWN_ICON),
-                SizeF(110f, 110f) to build(context, R.layout.widget_speed_2x2, speed, down, up, unit, Slots.BOTH),
-                SizeF(250f, 110f) to build(context, R.layout.widget_speed_4x2, speed, down, up, unit, Slots.BOTH),
+                SizeF(40f, 40f) to build(context, R.layout.widget_speed_1x1, speed, down, up, unit, totals, Slots.DOWN),
+                SizeF(110f, 40f) to build(context, R.layout.widget_speed_2x1, speed, down, up, unit, totals, Slots.DOWN_ICON),
+                SizeF(110f, 110f) to build(context, R.layout.widget_speed_2x2, speed, down, up, unit, totals, Slots.BOTH),
+                SizeF(250f, 110f) to build(context, R.layout.widget_speed_4x2, speed, down, up, unit, totals, Slots.BOTH),
             )
         )
 
@@ -68,6 +74,7 @@ object SpeedWidgetRenderer : WidgetRenderer {
         down: String,
         up: String,
         unit: String,
+        totals: String,
         slots: Slots
     ): RemoteViews = RemoteViews(context.packageName, layoutId).apply {
         setTextViewText(R.id.speedDown, down)
@@ -84,6 +91,8 @@ object SpeedWidgetRenderer : WidgetRenderer {
         }
         if (slots.up) {
             setTextViewText(R.id.speedUp, up)
+            // Since-boot totals, alongside the instantaneous rate.
+            setTextViewText(R.id.speedTotals, totals)
         }
 
         setOnClickPendingIntent(R.id.widgetSpeedRoot, openAppPendingIntent(context))

@@ -4,17 +4,12 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import com.yaksh.nothingwidgets.widget.renderers.BatteryWidgetRenderer
-import com.yaksh.nothingwidgets.widget.renderers.CalendarWidgetRenderer
-import com.yaksh.nothingwidgets.widget.renderers.DataUsageWidgetRenderer
-import com.yaksh.nothingwidgets.widget.renderers.DndWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.ClockWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.CompassWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.RingerWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.ScreenTimeWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.SpeedWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.StepsWidgetRenderer
-import com.yaksh.nothingwidgets.widget.renderers.StorageWidgetRenderer
-import com.yaksh.nothingwidgets.widget.renderers.WeatherWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.TorchWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.WidgetRenderer
 
@@ -40,13 +35,8 @@ object WidgetRenderCoordinator {
         ClockWidgetRenderer,
         BatteryWidgetRenderer,
         TorchWidgetRenderer,
-        StorageWidgetRenderer,
-        WeatherWidgetRenderer,
         ScreenTimeWidgetRenderer,
-        CalendarWidgetRenderer,
-        DataUsageWidgetRenderer,
         SpeedWidgetRenderer,
-        DndWidgetRenderer,
     )
 
     /** Update every widget across all renderer types. */
