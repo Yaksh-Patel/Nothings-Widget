@@ -25,12 +25,14 @@ import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.AudioController
 import com.yaksh.nothingwidgets.util.LocationReader
 import com.yaksh.nothingwidgets.util.RingerMode
+import com.yaksh.nothingwidgets.util.ScreenTimeReader
 import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
 import com.yaksh.nothingwidgets.widget.ClockWidgetProvider
 import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
 import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
+import com.yaksh.nothingwidgets.widget.ScreenTimeWidgetProvider
 import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
 import com.yaksh.nothingwidgets.widget.StorageWidgetProvider
 import com.yaksh.nothingwidgets.widget.WeatherWidgetProvider
@@ -46,6 +48,7 @@ class MainActivity : Activity() {
     private lateinit var liveSyncStatus: TextView
     private lateinit var notificationStatus: TextView
     private lateinit var locationStatus: TextView
+    private lateinit var usageStatus: TextView
     private lateinit var stepsStatus: TextView
     private lateinit var compassStatus: TextView
     private lateinit var widgetStatus: TextView
@@ -62,13 +65,18 @@ class MainActivity : Activity() {
     private lateinit var pinTorchButton: Button
     private lateinit var pinStorageButton: Button
     private lateinit var pinWeatherButton: Button
+    private lateinit var pinScreenTimeButton: Button
+    private lateinit var usageAccessButton: Button
     private lateinit var locationPermissionButton: Button
     private lateinit var refreshButton: Button
     private lateinit var goalValue: TextView
     private lateinit var goalSummary: TextView
     private lateinit var goalSeekBar: SeekBar
+    private lateinit var screenTimeBudgetValue: TextView
+    private lateinit var screenTimeSeekBar: SeekBar
 
     private var pendingStepGoal = WidgetPrefs.DEFAULT_STEP_GOAL
+    private var pendingScreenTimeBudget = WidgetPrefs.DEFAULT_SCREEN_TIME_BUDGET_MINUTES
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +84,7 @@ class MainActivity : Activity() {
         applyWindowInsets()
         bindViews()
         configureGoalControls()
+        configureScreenTimeControls()
 
         notificationPolicyButton.setOnClickListener {
             tap(it)
@@ -157,6 +166,17 @@ class MainActivity : Activity() {
             )
         }
 
+        pinScreenTimeButton.setOnClickListener {
+            tap(it)
+            requestPin(ScreenTimeWidgetProvider::class.java)
+        }
+
+        usageAccessButton.setOnClickListener {
+            tap(it)
+            // Usage access has no runtime dialog; the user grants it in Settings.
+            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        }
+
         refreshButton.setOnClickListener {
             tap(it)
             WidgetRenderCoordinator.updateAll(this)
@@ -168,6 +188,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         syncGoalFromPrefs()
+        syncScreenTimeFromPrefs()
         // Foreground is the only place a live position is available, so keep the cache the
         // weather widget falls back to warm while we are here.
         LocationReader.refreshCache(this)
@@ -252,7 +273,8 @@ class MainActivity : Activity() {
             allIds.batteryIds.size,
             allIds.torchIds.size,
             allIds.storageIds.size,
-            allIds.weatherIds.size
+            allIds.weatherIds.size,
+            allIds.screenTimeIds.size
         )
 
         serviceStatus.text = if (SensorServiceController.shouldRun(this)) {
@@ -273,6 +295,14 @@ class MainActivity : Activity() {
 
         // POST_NOTIFICATIONS only exists from API 33. Below that, notifications are on
         // by default and there is nothing to ask for.
+        val usageGranted = ScreenTimeReader.hasUsageAccess(this)
+        usageStatus.text = if (usageGranted) {
+            getString(R.string.status_usage_ready)
+        } else {
+            getString(R.string.status_usage_needed)
+        }
+        usageAccessButton.isEnabled = !usageGranted
+
         val locationGranted = LocationReader.hasPermission(this)
         locationStatus.text = if (locationGranted) {
             getString(R.string.status_location_ready)
@@ -333,6 +363,53 @@ class MainActivity : Activity() {
         syncGoalFromPrefs()
     }
 
+    private fun configureScreenTimeControls() {
+        screenTimeSeekBar.max = SCREEN_TIME_MAX_PROGRESS
+        screenTimeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                pendingScreenTimeBudget = progressToBudget(progress)
+                updateScreenTimeUi(pendingScreenTimeBudget)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
+                tap(seekBar)
+                WidgetPrefs.writeScreenTimeBudgetMinutes(this@MainActivity, pendingScreenTimeBudget)
+                WidgetRenderCoordinator.updateProvider(
+                    this@MainActivity, ScreenTimeWidgetProvider::class.java
+                )
+                updateStatus()
+            }
+        })
+        syncScreenTimeFromPrefs()
+    }
+
+    private fun syncScreenTimeFromPrefs() {
+        pendingScreenTimeBudget = WidgetPrefs.readScreenTimeBudgetMinutes(this)
+            .coerceIn(SCREEN_TIME_MIN_MINUTES, SCREEN_TIME_MAX_MINUTES)
+        screenTimeSeekBar.progress = budgetToProgress(pendingScreenTimeBudget)
+        updateScreenTimeUi(pendingScreenTimeBudget)
+    }
+
+    private fun updateScreenTimeUi(minutes: Int) {
+        val hours = minutes / 60
+        val remainder = minutes % 60
+        val formatted = if (remainder == 0) {
+            getString(R.string.widget_screen_time_hours_only, hours)
+        } else {
+            getString(R.string.widget_screen_time_hours_minutes, hours, remainder)
+        }
+        screenTimeBudgetValue.text = formatted
+    }
+
+    private fun budgetToProgress(minutes: Int): Int =
+        ((minutes - SCREEN_TIME_MIN_MINUTES) / SCREEN_TIME_STEP_MINUTES)
+            .coerceIn(0, SCREEN_TIME_MAX_PROGRESS)
+
+    private fun progressToBudget(progress: Int): Int =
+        SCREEN_TIME_MIN_MINUTES + (progress.coerceIn(0, SCREEN_TIME_MAX_PROGRESS) * SCREEN_TIME_STEP_MINUTES)
+
     private fun syncGoalFromPrefs() {
         pendingStepGoal = WidgetPrefs.readStepGoal(this).coerceIn(GOAL_MIN, GOAL_MAX)
         goalSeekBar.progress = goalToProgress(pendingStepGoal)
@@ -373,6 +450,7 @@ class MainActivity : Activity() {
         liveSyncStatus = findViewById(R.id.liveSyncStatus)
         notificationStatus = findViewById(R.id.notificationStatus)
         locationStatus = findViewById(R.id.locationStatus)
+        usageStatus = findViewById(R.id.usageStatus)
         stepsStatus = findViewById(R.id.stepsStatus)
         compassStatus = findViewById(R.id.compassStatus)
         widgetStatus = findViewById(R.id.widgetStatus)
@@ -389,11 +467,15 @@ class MainActivity : Activity() {
         pinTorchButton = findViewById(R.id.pinTorchButton)
         pinStorageButton = findViewById(R.id.pinStorageButton)
         pinWeatherButton = findViewById(R.id.pinWeatherButton)
+        pinScreenTimeButton = findViewById(R.id.pinScreenTimeButton)
+        usageAccessButton = findViewById(R.id.usageAccessButton)
         locationPermissionButton = findViewById(R.id.locationPermissionButton)
         refreshButton = findViewById(R.id.refreshButton)
         goalValue = findViewById(R.id.goalValue)
         goalSummary = findViewById(R.id.goalSummary)
         goalSeekBar = findViewById(R.id.goalSeekBar)
+        screenTimeBudgetValue = findViewById(R.id.screenTimeBudgetValue)
+        screenTimeSeekBar = findViewById(R.id.screenTimeSeekBar)
     }
 
     private fun goalToProgress(goalSteps: Int): Int {
@@ -412,5 +494,10 @@ class MainActivity : Activity() {
         private const val GOAL_MAX = 20_000
         private const val GOAL_STEP = 500
         private const val GOAL_MAX_PROGRESS = (GOAL_MAX - GOAL_MIN) / GOAL_STEP
+        private const val SCREEN_TIME_MIN_MINUTES = 60
+        private const val SCREEN_TIME_MAX_MINUTES = 12 * 60
+        private const val SCREEN_TIME_STEP_MINUTES = 15
+        private const val SCREEN_TIME_MAX_PROGRESS =
+            (SCREEN_TIME_MAX_MINUTES - SCREEN_TIME_MIN_MINUTES) / SCREEN_TIME_STEP_MINUTES
     }
 }

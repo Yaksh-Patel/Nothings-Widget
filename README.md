@@ -29,6 +29,7 @@ sparse. Built for Android 12+.
 | **Torch** | Flashlight toggle. Inverts to a filled orb when on, rather than turning red. Holds the service while lit, because Android puts the torch out when the process that lit it dies. |
 | **Storage** | Free space on the shared dot ring. Red when nearly full. |
 | **Weather** | Current conditions from Open-Meteo. No API key, no account, no third-party SDK. |
+| **Screen time** | Foreground time today against a budget you set. Fills as you spend it; red past the line. |
 | **Ringer** | One-tap cycle through ring / vibrate / silent, with the current mode drawn as a live orb. Turns red on silent. |
 | **Steps** | Daily step count against a goal you set in-app, rendered as a dot-matrix progress ring. |
 | **Compass** | Live heading with a drawn dial and needle. |
@@ -51,6 +52,7 @@ widget/
 ├── TorchWidgetProvider           │
 ├── StorageWidgetProvider         │
 ├── WeatherWidgetProvider         │
+├── ScreenTimeWidgetProvider      │
 ├── CompassWidgetProvider         ├─ one provider per widget type
 ├── StepsWidgetProvider           │
 ├── RingerToggleWidgetProvider    ┘
@@ -66,6 +68,7 @@ widget/
     ├── TorchWidgetRenderer       │
     ├── StorageWidgetRenderer     │
     ├── WeatherWidgetRenderer     │
+    ├── ScreenTimeWidgetRenderer  │
     ├── CompassWidgetRenderer     ├─ one renderer per widget type
     ├── StepsWidgetRenderer       │
     ├── RingerWidgetRenderer      ┘
@@ -74,7 +77,8 @@ widget/
 service/WidgetSensorService       foreground service for live sensor data
 data/WidgetPrefs                  SharedPreferences-backed settings
 util/                             CompassMath, AudioController, BatteryReader, TorchController,
-                                  StorageReader, WeatherFetcher, LocationReader, Haptics
+                                  StorageReader, WeatherFetcher, LocationReader,
+                                  ScreenTimeReader, Haptics
 ```
 
 Two things worth calling out, because they're where the naive version falls over:

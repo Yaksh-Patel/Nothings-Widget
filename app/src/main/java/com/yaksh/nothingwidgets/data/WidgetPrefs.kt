@@ -55,6 +55,7 @@ object WidgetPrefs {
     private const val KEY_COORD_LAT = "coord_lat"
     private const val KEY_COORD_LON = "coord_lon"
     private const val KEY_COORD_AT = "coord_at"
+    private const val KEY_SCREEN_TIME_BUDGET = "screen_time_budget_minutes"
     private const val KEY_STEP_DAY = "step_day"
     private const val KEY_STEP_BASELINE = "step_baseline"
     private const val KEY_STEP_TOTAL = "step_total"
@@ -66,6 +67,7 @@ object WidgetPrefs {
     private const val KEY_COMPASS_UPDATED_AT = "compass_updated_at"
 
     const val DEFAULT_STEP_GOAL = 10_000
+    const val DEFAULT_SCREEN_TIME_BUDGET_MINUTES = 4 * 60
 
     fun readLastRingVolume(context: Context, fallback: Int): Int {
         return prefs(context).getInt(KEY_LAST_RING_VOLUME, fallback)
@@ -129,6 +131,17 @@ object WidgetPrefs {
             .putFloat(KEY_COORD_LON, longitude.toFloat())
             .putLong(KEY_COORD_AT, System.currentTimeMillis())
             .apply()
+    }
+
+    /**
+     * Daily screen-time budget, in minutes. Screen time has no natural denominator the way
+     * a battery or a disk does, so the ring is drawn against a target the user picks.
+     */
+    fun readScreenTimeBudgetMinutes(context: Context): Int =
+        prefs(context).getInt(KEY_SCREEN_TIME_BUDGET, DEFAULT_SCREEN_TIME_BUDGET_MINUTES)
+
+    fun writeScreenTimeBudgetMinutes(context: Context, minutes: Int) {
+        prefs(context).edit().putInt(KEY_SCREEN_TIME_BUDGET, minutes).apply()
     }
 
     fun currentWeather(context: Context): WeatherSnapshot {

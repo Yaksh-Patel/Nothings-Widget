@@ -43,6 +43,10 @@ object WidgetPresence {
         return mgr.getAppWidgetIds(ComponentName(context, TorchWidgetProvider::class.java))
     }
 
+    fun screenTimeIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
+        return mgr.getAppWidgetIds(ComponentName(context, ScreenTimeWidgetProvider::class.java))
+    }
+
     fun weatherIds(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)): IntArray {
         return mgr.getAppWidgetIds(ComponentName(context, WeatherWidgetProvider::class.java))
     }
@@ -78,7 +82,8 @@ object WidgetPresence {
         val batteryIds: IntArray,
         val torchIds: IntArray,
         val storageIds: IntArray,
-        val weatherIds: IntArray
+        val weatherIds: IntArray,
+        val screenTimeIds: IntArray
     )
 
     fun allIds(context: Context): AllIds {
@@ -91,7 +96,8 @@ object WidgetPresence {
             batteryIds = batteryIds(context, mgr),
             torchIds = torchIds(context, mgr),
             storageIds = storageIds(context, mgr),
-            weatherIds = weatherIds(context, mgr)
+            weatherIds = weatherIds(context, mgr),
+            screenTimeIds = screenTimeIds(context, mgr)
         )
     }
 }

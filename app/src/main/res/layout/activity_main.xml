@@ -125,6 +125,75 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- ══ Screen time budget ══ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:background="@drawable/bg_panel"
+            android:orientation="vertical"
+            android:padding="@dimen/space_md">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:text="@string/screen_time_title"
+                android:textAllCaps="true"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/screenTimeBudgetValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/text_display"
+                android:textSize="40sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:text="@string/screen_time_body"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <SeekBar
+                android:id="@+id/screenTimeSeekBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:progressTint="@color/text_primary"
+                android:thumbTint="@color/text_display" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFeatureSettings="tnum"
+                    android:text="@string/screen_time_range_low"
+                    android:textColor="@color/text_disabled"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="@string/screen_time_range_high"
+                    android:textColor="@color/text_disabled"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
         <!-- ══ Live status ══ -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -162,6 +231,14 @@
 
             <TextView
                 android:id="@+id/liveSyncStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/usageStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_sm"
@@ -330,6 +407,26 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_md"
+                android:text="@string/permission_usage_body"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/usageAccessButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_action_button"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_grant_usage"
+                android:textAllCaps="false"
+                android:textColor="@color/nothing_black" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
                 android:text="@string/permission_location_body"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
@@ -426,6 +523,18 @@
                 android:minHeight="52dp"
                 android:stateListAnimator="@null"
                 android:text="@string/action_pin_battery"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary" />
+
+            <Button
+                android:id="@+id/pinScreenTimeButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_action_button_secondary"
+                android:minHeight="52dp"
+                android:stateListAnimator="@null"
+                android:text="@string/action_pin_screen_time"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary" />
 

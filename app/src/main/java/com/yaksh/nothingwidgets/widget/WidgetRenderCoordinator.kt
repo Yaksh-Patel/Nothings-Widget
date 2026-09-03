@@ -7,6 +7,7 @@ import com.yaksh.nothingwidgets.widget.renderers.BatteryWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.ClockWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.CompassWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.RingerWidgetRenderer
+import com.yaksh.nothingwidgets.widget.renderers.ScreenTimeWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.StepsWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.StorageWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.WeatherWidgetRenderer
@@ -46,6 +47,7 @@ object WidgetRenderCoordinator {
         TorchWidgetRenderer,
         StorageWidgetRenderer,
         WeatherWidgetRenderer,
+        ScreenTimeWidgetRenderer,
     )
 
     /** Update every widget across all renderer types. */

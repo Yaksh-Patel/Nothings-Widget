@@ -8,7 +8,8 @@ Written 2026-09-02. Baseline commit `2a77cff` + uncommitted working tree.
 > **Tier 1 #2 (Clock)** — [§9](#9-tier-1-2-clock). **Tier 1 #3 (Battery)** — [§10](#10-tier-1-3-battery).
 > **Tier 1 #4 (Torch)** — [§11](#11-tier-1-4-torch). **Tier 1 #5 (Storage)** — [§12](#12-tier-1-5-storage).
 > **Tier 1 is complete**, and the toolchain is current — [§13](#13-toolchain-and-edge-to-edge).
-> **Tier 2 #7 (Weather)** — [§14](#14-tier-2-7-weather). Next: Screen Time.
+> **Tier 2 #7 (Weather)** — [§14](#14-tier-2-7-weather). **Tier 2 #8 (Screen Time)** —
+> [§15](#15-tier-2-8-screen-time). Next: Calendar.
 
 ---
 
@@ -847,3 +848,80 @@ not written". Worth remembering when comparing debug and release behaviour.
   layout that can carry a row of columns.
 - **Manual location.** Useful when location is off entirely, and would remove the
   permission from the critical path.
+
+
+---
+
+## 15. Tier 2 #8: Screen Time
+
+**A third kind of permission.** Everything so far has been either a manifest permission
+(INTERNET) or a runtime one (ACTIVITY_RECOGNITION, ACCESS_COARSE_LOCATION, POST_NOTIFICATIONS).
+`PACKAGE_USAGE_STATS` is neither: it is a *special access* appop.
+
+- There is no dialog. `requestPermissions` does nothing.
+- `checkSelfPermission` reports denied even after the user grants it.
+- The only correct check is an appop query, and the only way to grant it is
+  `Settings.ACTION_USAGE_ACCESS_SETTINGS` — a list the user has to find this app in.
+- Declaring it in the manifest is still required, purely so the app appears in that list.
+  It is signature-protected, hence the lint suppression.
+
+Confirmed on device that the initial state is `MODE_DEFAULT` (`Default mode: default`), a
+genuine third value meaning "not decided". The platform says to fall back to the manifest
+permission in that case, which an ordinary app never holds, so it is treated as denied.
+
+The appop call is `AppOpsManager.checkOpNoThrow`. These two have swapped places over time:
+`checkOpNoThrow` was deprecated in API 29 in favour of `unsafeCheckOpNoThrow`, and compiling
+against API 36 deprecates `unsafeCheckOpNoThrow` right back in favour of `checkOpNoThrow`.
+The SDK sources settle it — the latter has been public since API 19, so it is safe at
+minSdk 31 either way.
+
+### The ring fills, it does not drain
+
+Battery and storage draw what is *left*, because they measure a fixed store being consumed.
+Screen time has no store: it accumulates, and the interesting moment is crossing a line you
+drew yourself. So this ring fills like the step ring and goes red on the wrong side of the
+budget rather than when it runs low.
+
+That means it needs a denominator, and there is no natural one — hence a **screen time
+budget** setting, 1–12 h in 15-minute steps, defaulting to 4 h, mirroring the existing step
+goal panel.
+
+`queryAndAggregateUsageStats` sums a range rather than returning raw daily buckets, which
+can start before midnight and would inflate the total. Summing per-package foreground time
+is the same approximation Digital Wellbeing makes.
+
+### Routing the ungranted tap through the app pays off
+
+When access is missing, tapping the widget opens **this app**, not Settings directly. That
+looked like a small choice and turned out to matter: granting the appop does not itself
+re-render anything, so a widget that sent the user straight to Settings would still read
+"ALLOW ACCESS" when they came back — for up to 30 minutes. Going via the app means the
+return trip hits `MainActivity.onResume`, which calls `updateAll`, and the widget is correct
+immediately.
+
+### Verified on device
+Pixel 9 emulator, Android 17 (API 37):
+
+- Ungranted: dim ring, `--`, "ALLOW ACCESS".
+- `appops set … android:get_usage_stats allow`, then reopening the app: `2m / SCREEN TIME`
+  with the ring just started — plausible for a freshly booted emulator.
+- Budget panel renders at the 4h default with a working 1h–12h seekbar.
+- Release APK 157,644 B.
+
+**Not verified:** the over-budget red state. The seekbar floor is 1 h and the emulator had
+2 minutes of usage, so there was no way to cross it without editing prefs, which SELinux
+blocks for `run-as`. The path is `isOverBudget` → `DotRingStyle.ALERT`, structurally
+identical to the battery low state that *is* verified.
+
+### Also worth knowing
+`am broadcast -a android.appwidget.action.APPWIDGET_UPDATE` started being refused
+mid-session with "not allowed to send broadcast … from unknown caller", and a force-stopped
+app receives no broadcasts at all until it is launched again. Opening the app is the
+reliable way to force a re-render when testing.
+
+### Not done
+- **Top app.** Needs `QUERY_ALL_PACKAGES` or a broad `<queries>` to resolve a package name
+  to a label — package visibility is separate from usage access, and neither option is
+  proportionate for one line of text.
+- **Unlock count.** `queryEvents` with `KEYGUARD_HIDDEN` would give it.
+- **Per-app breakdown**, which has the same visibility problem as the top app.

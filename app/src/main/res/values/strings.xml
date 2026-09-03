@@ -29,6 +29,7 @@
     <string name="action_pin_torch">Pin torch widget</string>
     <string name="action_pin_storage">Pin storage widget</string>
     <string name="action_pin_weather">Pin weather widget</string>
+    <string name="action_pin_screen_time">Pin screen time widget</string>
     <string name="pin_fallback_message">Open the home screen picker and add the widget manually.</string>
 
     <string name="permission_policy_body">Notification policy access helps the ringer toggle stay consistent on stricter OEM builds when bouncing between ring and vibrate.</string>
@@ -45,7 +46,7 @@
     <string name="status_compass_missing_sensor">Compass widget cannot run because the device is missing the required sensor stack.</string>
     <string name="status_compass_waiting">Compass widget is ready and waiting for the first heading.</string>
     <string name="status_compass_ready">Compass widget is live at %1$d degrees, %2$s.</string>
-    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d, weather %8$d.</string>
+    <string name="status_widgets_live">Pinned widgets: ringer %1$d, steps %2$d, compass %3$d, clock %4$d, battery %5$d, torch %6$d, storage %7$d, weather %8$d, screen time %9$d.</string>
     <string name="status_service_running">Live sensor service should be running right now.</string>
     <string name="status_service_idle">Live sensor service is idle until a steps or compass widget needs it.</string>
 
@@ -87,6 +88,18 @@
     <string name="widget_torch_description">Flashlight, one tap</string>
     <string name="widget_storage_description">Free space on a dot ring</string>
     <string name="widget_weather_description">Current conditions, keyless</string>
+    <string name="widget_screen_time_description">Time on screen against a budget</string>
+    <string name="widget_screen_time_label">Screen time</string>
+    <string name="widget_screen_time_over">Over budget</string>
+    <string name="widget_screen_time_allow">Allow access</string>
+    <string name="widget_screen_time_locked">--</string>
+    <string name="widget_screen_time_unavailable">n/a</string>
+    <string name="widget_screen_time_unavailable_label">Unavailable</string>
+    <string name="widget_screen_time_hours_minutes">%1$dh %2$dm</string>
+    <string name="widget_screen_time_minutes">%1$dm</string>
+    <string name="widget_screen_time_hours_only">%1$dh</string>
+    <string name="widget_screen_time_of_budget">of %1$s</string>
+    <string name="widget_screen_time_preview_value">2h 14m</string>
 
     <string name="widget_weather_degrees_c">%1$d\u00B0</string>
     <string name="widget_weather_degrees_f">%1$d\u00B0</string>
@@ -147,6 +160,15 @@
     <!-- Notifications -->
     <string name="action_grant_notifications">Allow notifications</string>
     <string name="action_grant_location">Allow location</string>
+    <string name="action_grant_usage">Open usage access settings</string>
+    <string name="permission_usage_body">Screen time needs Usage access, which Android does not ask for with a dialog — you grant it by finding this app in a Settings list. The button opens that page directly.</string>
+    <string name="status_usage_ready">Usage access is granted. Screen time can read today\'s total.</string>
+    <string name="status_usage_needed">Usage access is not granted, so screen time has nothing to show.</string>
+
+    <string name="screen_time_title">Screen time budget</string>
+    <string name="screen_time_body">The screen time widget fills its ring against this and turns red once you pass it.</string>
+    <string name="screen_time_range_low">1h</string>
+    <string name="screen_time_range_high">12h</string>
     <string name="permission_location_body">The weather widget needs a coarse location to know which forecast to ask for. It uses whatever position the phone already has — it never requests a fresh fix — and the coordinates are sent only to Open-Meteo, which needs no account or API key.</string>
     <string name="status_location_ready">Location is allowed. Weather can update.</string>
     <string name="status_location_needed">Location is not allowed, so the weather widget cannot pick a forecast.</string>

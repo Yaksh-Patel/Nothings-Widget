@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-feature
         android:name="android.hardware.camera.flash"
@@ -21,6 +22,14 @@
     <!-- Weather. Coarse only: the forecast is the same across tens of kilometres. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+        Screen time. This is a special-access appop, not a runtime permission: declaring it
+        only makes the app appear in Settings > Special app access > Usage access, where the
+        user grants it by hand. The signature-level protection is why lint needs silencing.
+    -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -84,6 +93,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/ringer_toggle_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.ScreenTimeWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/screen_time_widget_info" />
         </receiver>
 
         <receiver
