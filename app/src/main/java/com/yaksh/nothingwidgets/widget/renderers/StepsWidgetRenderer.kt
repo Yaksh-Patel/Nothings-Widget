@@ -12,6 +12,8 @@ import android.widget.RemoteViews
 import com.yaksh.nothingwidgets.MainActivity
 import com.yaksh.nothingwidgets.R
 import com.yaksh.nothingwidgets.data.WidgetPrefs
+import com.yaksh.nothingwidgets.data.WidgetTheme
+import com.yaksh.nothingwidgets.data.WidgetThemes
 import com.yaksh.nothingwidgets.widget.SensorServiceController
 import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
 import java.text.NumberFormat
@@ -22,16 +24,33 @@ object StepsWidgetRenderer : WidgetRenderer {
 
     override val nameRes: Int = R.string.widget_steps_name
 
+
+    override val descriptionRes: Int = R.string.widget_steps_description
+
+    override val settingsLayout: Int = R.layout.settings_steps
+
     /** A phone with no step counter can only ever show a dash. */
     override fun isAvailable(context: Context): Boolean =
         context.getSystemService(SensorManager::class.java)
             ?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
 
-    /** Nominal side, in dp, of the dot ring drawn for each size bucket. */
-    private const val RING_SIDE_DP = 120
+    /** Nominal side, in dp, of the walk art drawn for each size bucket. */
+    /** Nominal size of the drawn trail, per breakpoint. */
+    private const val TRAIL_WIDTH_2X2_DP = 120
+    private const val TRAIL_WIDTH_4X2_DP = 130
+    private const val TRAIL_HEIGHT_DP = 62
+
+    /**
+     * How many steps advance the figure to the next pose.
+     *
+     * Deriving the pose from the count rather than from a timer is what makes the figure
+     * still when you are: nothing pushes an update unless the sensor reports movement.
+     */
+    private const val STEPS_PER_POSE = 2
 
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         val snapshot = WidgetPrefs.currentSteps(context)
+        val theme = WidgetThemes.resolve(context)
         val hasSensor = context.getSystemService(SensorManager::class.java)
             .getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
         val hasPermission = SensorServiceController.isActivityRecognitionGranted(context)
@@ -60,9 +79,9 @@ object StepsWidgetRenderer : WidgetRenderer {
 
         val views = RemoteViews(
             mapOf(
-                SizeF(40f, 40f) to build(context, R.layout.widget_steps_1x1, value, goal, progress, ready, withRing = false, withGoal = false),
-                SizeF(110f, 110f) to build(context, R.layout.widget_steps_2x2, value, goal, progress, ready, withRing = true, withGoal = true),
-                SizeF(250f, 110f) to build(context, R.layout.widget_steps_4x2, value, goal, progress, ready, withRing = true, withGoal = true),
+                SizeF(40f, 40f) to build(context, theme, R.layout.widget_steps_1x1, value, goal, progress, snapshot.todaySteps, ready, trailWidthDp = 0, withGoal = false),
+                SizeF(110f, 110f) to build(context, theme, R.layout.widget_steps_2x2, value, goal, progress, snapshot.todaySteps, ready, TRAIL_WIDTH_2X2_DP, withGoal = true),
+                SizeF(250f, 110f) to build(context, theme, R.layout.widget_steps_4x2, value, goal, progress, snapshot.todaySteps, ready, TRAIL_WIDTH_4X2_DP, withGoal = true),
             )
         )
 
@@ -71,22 +90,40 @@ object StepsWidgetRenderer : WidgetRenderer {
 
     private fun build(
         context: Context,
+        theme: WidgetTheme,
         layoutId: Int,
         value: String,
         goal: String,
         progress: Float,
+        todaySteps: Int,
         ready: Boolean,
-        withRing: Boolean,
+        /** 0 where the layout has no trail. */
+        trailWidthDp: Int,
         withGoal: Boolean
     ): RemoteViews = RemoteViews(context.packageName, layoutId).apply {
+        ThemeApplier.card(this, R.id.widgetStepsRoot, theme)
         setTextViewText(R.id.stepsValue, value)
+        setTextColor(R.id.stepsValue, theme.textPrimary)
         if (withGoal) {
             setTextViewText(R.id.stepsGoal, goal)
+            setTextColor(R.id.stepsGoal, theme.textSecondary)
         }
-        if (withRing) {
+        if (trailWidthDp > 0) {
             setImageViewBitmap(
-                R.id.stepsProgressRing,
-                WidgetArtFactory.dotRingBitmap(context, RING_SIDE_DP, progress, ready)
+                R.id.stepsTrail,
+                WidgetArtFactory.pedometerBitmap(
+                    widthDp = trailWidthDp,
+                    heightDp = TRAIL_HEIGHT_DP,
+                    progress = progress,
+                    // Standing still until there is something real to report: with no
+                    // sensor or no permission the figure holds the passing pose at the
+                    // start of the trail rather than implying a walk that is not happening.
+                    strideFrame = if (ready) todaySteps / STEPS_PER_POSE else 1,
+                    density = context.resources.displayMetrics.density,
+                    figureColor = if (ready) theme.textPrimary else theme.textDisabled,
+                    trailColor = theme.accent,
+                    trackColor = theme.track
+                )
             )
         }
         setOnClickPendingIntent(R.id.widgetStepsRoot, openAppPendingIntent(context))

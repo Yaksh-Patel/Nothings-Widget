@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The colour goes in the src rather than the background, so the padding can leave a gap
+    for the selection ring the background draws. See bg_swatch_ring.
+-->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="44dp"
+    android:layout_height="44dp"
+    android:layout_marginEnd="@dimen/space_sm"
+    android:contentDescription="@string/theme_accent_desc"
+    android:padding="5dp"
+    android:scaleType="fitCenter"
+    android:src="@drawable/bg_swatch" />

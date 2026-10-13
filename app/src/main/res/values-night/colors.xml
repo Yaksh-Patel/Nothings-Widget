@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Dark counterparts for the app screen only. The widget palette is not overridden here on
+    purpose: a widget set to Light must stay light even while the phone is in dark mode.
+-->
+<resources>
+    <color name="app_background">#000000</color>
+    <color name="app_surface">#111111</color>
+    <color name="app_surface_alt">#1A1A1A</color>
+    <color name="app_border">#2A2A2A</color>
+    <color name="app_text">#FFFFFF</color>
+    <color name="app_text_secondary">#9A9A9A</color>
+    <color name="app_text_muted">#6A6A6A</color>
+    <color name="app_fill">#EDEDED</color>
+    <color name="app_on_fill">#000000</color>
+</resources>

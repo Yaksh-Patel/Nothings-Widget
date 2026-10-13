@@ -9,6 +9,14 @@ android {
     namespace = "com.yaksh.nothingwidgets"
     compileSdk = 36
 
+    androidResources {
+        // Typeface memory-maps a font straight out of the APK, which a deflated entry
+        // cannot support — it then falls back to the system face without logging anything.
+        // That is why the clock's seven bundled faces all rendered as Roboto until this
+        // was set. The entries grow by ~50 KB in total; the subsetting already paid for it.
+        noCompress += "ttf"
+    }
+
     defaultConfig {
         applicationId = "com.yaksh.nothingwidgets"
         minSdk = 31

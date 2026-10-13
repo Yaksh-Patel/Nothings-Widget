@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The split-flap look: a flap card with the hairline seam across its middle where the two
+    halves of a real board meet.
+
+    It is the appearance only. A genuine flip needs the digit to be redrawn on the minute,
+    and a widget can only be redrawn by a push from the app — updatePeriodMillis floors at
+    30 minutes, so per-minute motion would mean an AlarmManager wake-up every 60 seconds
+    for as long as the widget is on screen. TextClock re-formats itself for free instead,
+    which is the whole reason the clock costs nothing to run.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/radius_control" />
+            <solid android:color="#33000000" />
+        </shape>
+    </item>
+    <!-- Inset from both ends so the seam stops short of the rounded corners. -->
+    <item
+        android:gravity="center_vertical"
+        android:left="2dp"
+        android:right="2dp">
+        <shape android:shape="rectangle">
+            <size android:height="1dp" />
+            <solid android:color="#59000000" />
+        </shape>
+    </item>
+</layer-list>

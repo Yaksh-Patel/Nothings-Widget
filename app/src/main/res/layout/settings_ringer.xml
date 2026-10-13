@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <include layout="@layout/settings_live_sync" />
+
+    <Button
+        android:id="@+id/notificationPolicyButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:background="@drawable/bg_action_button_secondary"
+        android:minHeight="48dp"
+        android:stateListAnimator="@null"
+        android:text="@string/action_grant_policy"
+        android:textAllCaps="false"
+        android:textColor="@color/app_text"
+        android:textSize="14sp" />
+</LinearLayout>

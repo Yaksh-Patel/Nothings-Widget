@@ -31,6 +31,15 @@
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/speedTotalDown"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@color/text_disabled"
+        android:textSize="11sp" />
+
+    <TextView
         android:id="@+id/speedUpLabel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -54,10 +63,9 @@
         android:textStyle="bold" />
 
     <TextView
-        android:id="@+id/speedTotals"
+        android:id="@+id/speedTotalUp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_sm"
         android:fontFeatureSettings="tnum"
         android:maxLines="1"
         android:textColor="@color/text_disabled"

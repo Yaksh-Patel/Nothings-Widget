@@ -56,7 +56,6 @@ object SensorServiceController {
         return (WidgetPresence.hasStepsWidgets(context)
             && isActivityRecognitionGranted(context)
             && hasStepSensor(context))
-            || (WidgetPresence.hasCompassWidgets(context) && hasCompassSupport(context))
             || shouldRunForLiveSync(context)
             || shouldRunForTorch(context)
             || shouldRunForSpeed(context)
@@ -92,12 +91,26 @@ object SensorServiceController {
     fun shouldRunForSpeed(context: Context): Boolean =
         WidgetPresence.hasSpeedWidgets(context)
 
+    /**
+     * Live sync is now decided per widget: a ringer widget set to follow the volume keys is
+     * a reason to be resident, a battery widget that was never asked to is not. Previously
+     * one global switch meant any one of the three dragged in the other two.
+     */
     fun shouldRunForLiveSync(context: Context): Boolean =
-        WidgetPrefs.isLiveSyncEnabled(context) && (
-            WidgetPresence.hasRingerWidgets(context) ||
-                WidgetPresence.hasBatteryWidgets(context) ||
-                WidgetPresence.hasTorchWidgets(context)
-            )
+        LIVE_SYNC_SOURCES.any { (target, hasWidget) ->
+            WidgetPrefs.isLiveSyncEnabled(context, target) && hasWidget(context)
+        }
+
+    fun isLiveSyncActive(context: Context, target: WidgetPrefs.LiveSyncTarget): Boolean =
+        WidgetPrefs.isLiveSyncEnabled(context, target) &&
+            LIVE_SYNC_SOURCES.first { it.first == target }.second(context)
+
+    private val LIVE_SYNC_SOURCES: List<Pair<WidgetPrefs.LiveSyncTarget, (Context) -> Boolean>> =
+        listOf(
+            WidgetPrefs.LiveSyncTarget.RINGER to WidgetPresence::hasRingerWidgets,
+            WidgetPrefs.LiveSyncTarget.BATTERY to WidgetPresence::hasBatteryWidgets,
+            WidgetPrefs.LiveSyncTarget.TORCH to WidgetPresence::hasTorchWidgets,
+        )
 
     /** True if ACTIVITY_RECOGNITION has been granted. */
     fun isActivityRecognitionGranted(context: Context): Boolean {
@@ -105,13 +118,7 @@ object SensorServiceController {
             PackageManager.PERMISSION_GRANTED
     }
 
-    /** True if the device has a rotation-vector or accel+mag sensor pair for compass. */
-    fun hasCompassSupport(context: Context): Boolean {
-        val sensorManager = context.getSystemService(SensorManager::class.java)
-        return sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) != null ||
-            (sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null &&
-                sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) != null)
-    }
+
 
     private fun hasStepSensor(context: Context): Boolean {
         return context.getSystemService(SensorManager::class.java)

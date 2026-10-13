@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Selection ring for a colour swatch.
+
+    It sits on the view's background while the colour itself sits in the src, inset by the
+    swatch's padding. The gap between the two is what makes this work on every swatch: a
+    white ring hard against the white swatch would merge into one blob, and a ring tinted to
+    contrast with each colour would need a different drawable per swatch.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <stroke
+        android:width="2dp"
+        android:color="@color/app_text" />
+</shape>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M59.90,35.81 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z M67.59,43.50 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z M70.40,54.00 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z M67.59,64.50 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z M59.90,72.19 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z M49.40,75.00 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z M38.90,72.19 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z M31.21,64.50 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z M28.40,54.00 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z M31.21,43.50 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z M38.90,35.81 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z" />
+    <!-- The head dot in the Nothing red: the same mark the widgets use for the live end of
+         a dot ring, and the one spot of colour in the whole app. -->
+    <path
+        android:fillColor="#FFD71921"
+        android:pathData="M49.40,33.00 a4.60,4.60 0 1,0 9.20,0 a4.60,4.60 0 1,0 -9.20,0 Z" />
+</vector>

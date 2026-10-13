@@ -6,6 +6,7 @@ import android.content.Intent
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.util.AudioController
 import com.yaksh.nothingwidgets.util.Haptics
+import com.yaksh.nothingwidgets.util.TimerController
 import com.yaksh.nothingwidgets.util.TorchController
 import kotlin.concurrent.thread
 
@@ -22,7 +23,17 @@ class WidgetActionReceiver : BroadcastReceiver() {
 
             ACTION_TOGGLE_TORCH -> toggleTorch(context)
 
+            ACTION_TIMER_START ->
+                TimerController.start(context, intent.getIntExtra(EXTRA_MINUTES, 5))
 
+            ACTION_TIMER_ADD ->
+                TimerController.addMinutes(context, intent.getIntExtra(EXTRA_MINUTES, 1))
+
+            ACTION_TIMER_CANCEL -> TimerController.cancel(context)
+
+            ACTION_TIMER_EXPIRED -> TimerController.onExpired(context)
+
+            MinuteTicker.ACTION_MINUTE_TICK -> MinuteTicker.onTick(context)
         }
     }
 
@@ -59,5 +70,10 @@ class WidgetActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_TOGGLE_RINGER = "com.yaksh.nothingwidgets.action.TOGGLE_RINGER"
         const val ACTION_TOGGLE_TORCH = "com.yaksh.nothingwidgets.action.TOGGLE_TORCH"
+        const val ACTION_TIMER_START = "com.yaksh.nothingwidgets.action.TIMER_START"
+        const val ACTION_TIMER_ADD = "com.yaksh.nothingwidgets.action.TIMER_ADD"
+        const val ACTION_TIMER_CANCEL = "com.yaksh.nothingwidgets.action.TIMER_CANCEL"
+        const val ACTION_TIMER_EXPIRED = "com.yaksh.nothingwidgets.action.TIMER_EXPIRED"
+        const val EXTRA_MINUTES = "minutes"
     }
 }

@@ -9,13 +9,16 @@ import android.provider.Settings
 import android.util.SizeF
 import android.widget.RemoteViews
 import com.yaksh.nothingwidgets.R
+import com.yaksh.nothingwidgets.data.WidgetPrefs
+import com.yaksh.nothingwidgets.data.WidgetTheme
+import com.yaksh.nothingwidgets.data.WidgetThemes
 import com.yaksh.nothingwidgets.util.BatteryReader
 import com.yaksh.nothingwidgets.util.BatterySnapshot
 import com.yaksh.nothingwidgets.util.PlugType
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
 
 /**
- * Battery level on the shared dot ring.
+ * Battery level, drawn as a battery.
  *
  * State comes from the `ACTION_BATTERY_CHANGED` sticky broadcast, read synchronously at
  * render time with no receiver registered — see [BatteryReader]. So the widget is always
@@ -38,10 +41,20 @@ object BatteryWidgetRenderer : WidgetRenderer {
 
     override val nameRes: Int = R.string.widget_battery_name
 
-    private const val RING_SIDE_DP = 120
+
+    override val descriptionRes: Int = R.string.widget_battery_description
+
+    override val settingsLayout: Int = R.layout.settings_live_sync
+
+    override val liveSyncTarget: WidgetPrefs.LiveSyncTarget =
+        WidgetPrefs.LiveSyncTarget.BATTERY
+
+    /** Nominal cell width per size bucket; the art is drawn to this, not the live size. */
+    private const val CELL_WIDTH_DP = 132
 
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         val state = BatteryReader.snapshot(context)
+        val theme = WidgetThemes.resolve(context)
         val value = context.getString(R.string.widget_battery_percent, state.levelPercent)
         val status = context.getString(
             when {
@@ -55,10 +68,10 @@ object BatteryWidgetRenderer : WidgetRenderer {
 
         val views = RemoteViews(
             mapOf(
-                SizeF(40f, 40f) to build(context, R.layout.widget_battery_1x1, state, value, status, detail, Slots.VALUE),
-                SizeF(110f, 40f) to build(context, R.layout.widget_battery_2x1, state, value, status, detail, Slots.VALUE_ICON),
-                SizeF(110f, 110f) to build(context, R.layout.widget_battery_2x2, state, value, status, detail, Slots.VALUE_STATUS_RING),
-                SizeF(250f, 110f) to build(context, R.layout.widget_battery_4x2, state, value, status, detail, Slots.VALUE_STATUS_RING_DETAIL),
+                SizeF(40f, 40f) to build(context, theme, R.layout.widget_battery_1x1, state, value, status, detail, Slots.VALUE),
+                SizeF(110f, 40f) to build(context, theme, R.layout.widget_battery_2x1, state, value, status, detail, Slots.VALUE_ICON),
+                SizeF(110f, 110f) to build(context, theme, R.layout.widget_battery_2x2, state, value, status, detail, Slots.VALUE_STATUS_RING),
+                SizeF(250f, 110f) to build(context, theme, R.layout.widget_battery_4x2, state, value, status, detail, Slots.VALUE_STATUS_RING_DETAIL),
             )
         )
 
@@ -69,17 +82,20 @@ object BatteryWidgetRenderer : WidgetRenderer {
     private enum class Slots(
         val icon: Boolean = false,
         val status: Boolean = false,
-        val ring: Boolean = false,
-        val detail: Boolean = false
+        val cell: Boolean = false,
+        val detail: Boolean = false,
+        /** The layout draws the percentage on top of the cell rather than beside it. */
+        val mutedFill: Boolean = false
     ) {
-        VALUE,
+        VALUE(cell = true, mutedFill = true),
         VALUE_ICON(icon = true),
-        VALUE_STATUS_RING(status = true, ring = true),
-        VALUE_STATUS_RING_DETAIL(status = true, ring = true, detail = true),
+        VALUE_STATUS_RING(status = true, cell = true),
+        VALUE_STATUS_RING_DETAIL(status = true, cell = true, detail = true),
     }
 
     private fun build(
         context: Context,
+        theme: WidgetTheme,
         layoutId: Int,
         state: BatterySnapshot,
         value: String,
@@ -87,41 +103,56 @@ object BatteryWidgetRenderer : WidgetRenderer {
         detail: String?,
         slots: Slots
     ): RemoteViews = RemoteViews(context.packageName, layoutId).apply {
-        setTextViewText(R.id.batteryValue, value)
-        // The number itself turns red only when the level is the problem.
-        setTextColor(
-            R.id.batteryValue,
-            context.getColor(if (state.isLow) R.color.nothing_red else R.color.text_display)
-        )
+        ThemeApplier.card(this, R.id.widgetBatteryRoot, theme)
 
-        if (slots.icon) {
-            setImageViewResource(R.id.batteryIcon, iconFor(state))
-        }
-        if (slots.status) {
-            setTextViewText(R.id.batteryStatus, status)
-        }
-        if (slots.ring) {
+        setTextViewText(R.id.batteryValue, value)
+        // The number turns red only when the level itself is the problem. Everywhere else
+        // the cell takes the accent, so choosing a colour actually shows up on a healthy
+        // battery instead of only on a dying one.
+        setTextColor(R.id.batteryValue, if (state.isLow) theme.urgent else theme.textPrimary)
+
+        // At 1x1 the percentage sits *inside* the cell, so a full-strength fill would put
+        // white text on white and hide the number entirely. Muting the fill there keeps
+        // both the level and the number readable at any charge.
+        val fill = if (slots.mutedFill) muted(theme.accent) else theme.accent
+
+        if (slots.cell) {
             setImageViewBitmap(
-                R.id.batteryRing,
-                WidgetArtFactory.dotRingBitmap(
-                    context = context,
-                    sideDp = RING_SIDE_DP,
-                    progress = state.levelPercent / 100f,
-                    enabled = true,
-                    style = if (state.isLow) {
-                        WidgetArtFactory.DotRingStyle.ALERT
-                    } else {
-                        WidgetArtFactory.DotRingStyle.PROGRESS
-                    }
+                R.id.batteryCell,
+                WidgetArtFactory.batteryBitmap(
+                    widthDp = CELL_WIDTH_DP,
+                    level = state.levelPercent / 100f,
+                    density = context.resources.displayMetrics.density,
+                    fillColor = if (state.isLow) theme.urgent else fill,
+                    trackColor = theme.track,
+                    outlineColor = if (state.isLow) theme.urgent else theme.textSecondary,
+                    charging = state.isCharging
                 )
             )
         }
+        if (slots.icon) {
+            setImageViewResource(R.id.batteryIcon, iconFor(state))
+            ThemeApplier.icon(this, R.id.batteryIcon, if (state.isLow) theme.urgent else theme.accent)
+        }
+        if (slots.status) {
+            setTextViewText(R.id.batteryStatus, status)
+            setTextColor(R.id.batteryStatus, theme.textSecondary)
+        }
         if (slots.detail && detail != null) {
             setTextViewText(R.id.batteryDetail, detail)
+            setTextColor(R.id.batteryDetail, theme.textDisabled)
         }
 
         setOnClickPendingIntent(R.id.widgetBatteryRoot, batterySettingsPendingIntent(context))
     }
+
+    /** Drops a fill to a third, so text laid over it still reads. */
+    private fun muted(color: Int): Int = android.graphics.Color.argb(
+        (android.graphics.Color.alpha(color) * 0.34f).toInt(),
+        android.graphics.Color.red(color),
+        android.graphics.Color.green(color),
+        android.graphics.Color.blue(color)
+    )
 
     private fun iconFor(state: BatterySnapshot): Int = when {
         state.isCharging -> R.drawable.ic_battery_charging

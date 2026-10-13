@@ -23,7 +23,6 @@ object WidgetPresence {
 
     fun hasStepsWidgets(context: Context): Boolean = has(context, StepsWidgetProvider::class.java)
 
-    fun hasCompassWidgets(context: Context): Boolean = has(context, CompassWidgetProvider::class.java)
 
     fun hasRingerWidgets(context: Context): Boolean = has(context, RingerToggleWidgetProvider::class.java)
 
@@ -33,5 +32,9 @@ object WidgetPresence {
 
 
     fun hasSpeedWidgets(context: Context): Boolean = has(context, SpeedWidgetProvider::class.java)
+
+
+    fun hasClockWidgets(context: Context): Boolean = has(context, ClockWidgetProvider::class.java)
+
 
 }

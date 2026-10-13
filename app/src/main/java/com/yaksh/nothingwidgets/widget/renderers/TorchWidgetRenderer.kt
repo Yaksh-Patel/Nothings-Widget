@@ -9,6 +9,8 @@ import android.util.SizeF
 import android.widget.RemoteViews
 import com.yaksh.nothingwidgets.R
 import com.yaksh.nothingwidgets.data.WidgetPrefs
+import com.yaksh.nothingwidgets.data.WidgetTheme
+import com.yaksh.nothingwidgets.data.WidgetThemes
 import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.TorchWidgetProvider
 import com.yaksh.nothingwidgets.widget.WidgetActionReceiver
@@ -29,17 +31,26 @@ object TorchWidgetRenderer : WidgetRenderer {
 
     override val nameRes: Int = R.string.widget_torch_name
 
+
+    override val descriptionRes: Int = R.string.widget_torch_description
+
+    override val settingsLayout: Int = R.layout.settings_live_sync
+
+    override val liveSyncTarget: WidgetPrefs.LiveSyncTarget =
+        WidgetPrefs.LiveSyncTarget.TORCH
+
     override fun isAvailable(context: Context): Boolean = TorchController.hasTorch(context)
 
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         val hasTorch = TorchController.hasTorch(context)
         val isOn = hasTorch && WidgetPrefs.isTorchOn(context)
+        val theme = WidgetThemes.resolve(context)
 
         val views = RemoteViews(
             mapOf(
-                SizeF(40f, 40f) to build(context, R.layout.widget_torch_1x1, hasTorch, isOn, withLabel = false),
-                SizeF(110f, 40f) to build(context, R.layout.widget_torch_2x1, hasTorch, isOn, withLabel = true),
-                SizeF(110f, 110f) to build(context, R.layout.widget_torch_2x2, hasTorch, isOn, withLabel = true),
+                SizeF(40f, 40f) to build(context, theme, R.layout.widget_torch_1x1, hasTorch, isOn, withLabel = false),
+                SizeF(110f, 40f) to build(context, theme, R.layout.widget_torch_2x1, hasTorch, isOn, withLabel = true),
+                SizeF(110f, 110f) to build(context, theme, R.layout.widget_torch_2x2, hasTorch, isOn, withLabel = true),
             )
         )
 
@@ -48,22 +59,21 @@ object TorchWidgetRenderer : WidgetRenderer {
 
     private fun build(
         context: Context,
+        theme: WidgetTheme,
         layoutId: Int,
         hasTorch: Boolean,
         isOn: Boolean,
         withLabel: Boolean
     ): RemoteViews = RemoteViews(context.packageName, layoutId).apply {
+        ThemeApplier.card(this, R.id.widgetTorchRoot, theme)
         setImageViewResource(
             R.id.torchIcon,
             if (isOn) R.drawable.ic_torch_on else R.drawable.ic_torch_off
         )
-        setInt(
-            R.id.torchOrb,
-            "setBackgroundResource",
-            if (isOn) R.drawable.bg_widget_orb_on else R.drawable.bg_widget_orb
-        )
+        ThemeApplier.orb(this, R.id.torchOrb, R.id.torchIcon, isOn, theme)
 
         if (withLabel) {
+            setTextColor(R.id.torchLabel, theme.textPrimary)
             setTextViewText(
                 R.id.torchLabel,
                 context.getString(

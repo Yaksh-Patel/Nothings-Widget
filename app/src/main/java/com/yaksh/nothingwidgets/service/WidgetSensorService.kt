@@ -23,12 +23,10 @@ import android.os.SystemClock
 import com.yaksh.nothingwidgets.MainActivity
 import com.yaksh.nothingwidgets.R
 import com.yaksh.nothingwidgets.data.WidgetPrefs
-import com.yaksh.nothingwidgets.util.CompassMath
 import com.yaksh.nothingwidgets.util.NetworkSpeed
 import com.yaksh.nothingwidgets.util.NetworkSpeedSampler
 import com.yaksh.nothingwidgets.util.TorchController
 import com.yaksh.nothingwidgets.widget.BatteryWidgetProvider
-import com.yaksh.nothingwidgets.widget.CompassWidgetProvider
 import com.yaksh.nothingwidgets.widget.RingerToggleWidgetProvider
 import com.yaksh.nothingwidgets.widget.SpeedWidgetProvider
 import com.yaksh.nothingwidgets.widget.SensorServiceController
@@ -41,22 +39,14 @@ import com.yaksh.nothingwidgets.widget.WidgetRenderCoordinator
 class WidgetSensorService : Service(), SensorEventListener {
 
     private val sensorManager by lazy { getSystemService(SensorManager::class.java) }
-    private val rotationMatrix = FloatArray(9)
-    private val orientation = FloatArray(3)
-    private val accelerometerReading = FloatArray(3)
-    private val magnetometerReading = FloatArray(3)
-
-    private var hasAccelerometerReading = false
-    private var hasMagnetometerReading = false
-    private var smoothedHeading: Float? = null
-    private var lastCompassUpdateAt = 0L
-    private var lastCompassDegrees = -1
 
     private lateinit var sensorThread: HandlerThread
     private lateinit var sensorHandler: Handler
 
     /** Non-null only while live sync is wanted and this process is alive. */
     private var stateObserver: BroadcastReceiver? = null
+    private var registeredRinger = false
+    private var registeredBattery = false
 
     /** Mirrors torch changes made anywhere else — Quick Settings, another app. */
     private var torchCallback: CameraManager.TorchCallback? = null
@@ -156,42 +146,43 @@ class WidgetSensorService : Service(), SensorEventListener {
                 WidgetRenderCoordinator.updateProvider(this, StepsWidgetProvider::class.java)
             }
 
-            Sensor.TYPE_ROTATION_VECTOR -> {
-                SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                SensorManager.getOrientation(rotationMatrix, orientation)
-                publishHeading(Math.toDegrees(orientation[0].toDouble()).toFloat())
-            }
-
-            Sensor.TYPE_ACCELEROMETER -> {
-                System.arraycopy(event.values, 0, accelerometerReading, 0, accelerometerReading.size)
-                hasAccelerometerReading = true
-                publishFallbackHeading()
-            }
-
-            Sensor.TYPE_MAGNETIC_FIELD -> {
-                System.arraycopy(event.values, 0, magnetometerReading, 0, magnetometerReading.size)
-                hasMagnetometerReading = true
-                publishFallbackHeading()
-            }
         }
     }
 
     /**
-     * Registers the ringer observer if a ringer widget is pinned, and tears it down when
-     * the last one is removed. Costs nothing extra whenever the service is already up for
-     * the steps or compass sensors.
+     * Registers the ringer and battery observers, each only if that widget is pinned *and*
+     * its own live-sync switch is on.
+     *
+     * The switch used to be missing from this check entirely: the observer registered
+     * whenever a ringer widget existed, so any time the service was up for some other
+     * reason it also listened for volume, DND and battery broadcasts nobody had opted into.
      *
      * @return true if the observer is currently registered.
      */
     private fun syncStateObserver(): Boolean {
-        val wanted = WidgetPresence.hasRingerWidgets(this)
-        if (wanted && stateObserver == null) {
-            stateObserver = SystemStateObserver.register(this)
+        val ringer = SensorServiceController.isLiveSyncActive(this, WidgetPrefs.LiveSyncTarget.RINGER)
+        val battery = SensorServiceController.isLiveSyncActive(this, WidgetPrefs.LiveSyncTarget.BATTERY)
+        val wanted = ringer || battery
+
+        // The filter is fixed at registration, so a change of which halves are wanted means
+        // tearing the receiver down and putting it back up.
+        if (stateObserver != null && registeredRinger == ringer && registeredBattery == battery) {
+            return wanted
+        }
+        stateObserver?.let { unregisterReceiver(it) }
+        stateObserver = null
+
+        if (wanted) {
+            stateObserver = SystemStateObserver.register(this, ringer, battery)
+            registeredRinger = ringer
+            registeredBattery = battery
             // Whatever changed while we were not listening, catch up now.
-            WidgetRenderCoordinator.updateProvider(this, RingerToggleWidgetProvider::class.java)
-        } else if (!wanted && stateObserver != null) {
-            unregisterReceiver(stateObserver)
-            stateObserver = null
+            if (ringer) {
+                WidgetRenderCoordinator.updateProvider(this, RingerToggleWidgetProvider::class.java)
+            }
+            if (battery) {
+                WidgetRenderCoordinator.updateProvider(this, BatteryWidgetProvider::class.java)
+            }
         }
         return stateObserver != null
     }
@@ -301,58 +292,7 @@ class WidgetSensorService : Service(), SensorEventListener {
             }
         }
 
-        if (WidgetPresence.hasCompassWidgets(this)) {
-            val rotationVector = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-            if (rotationVector != null) {
-                sensorManager.registerListener(this, rotationVector, SensorManager.SENSOR_DELAY_UI, sensorHandler)
-                registered = true
-            } else {
-                var compassFallback = false
-                sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-                    sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI, sensorHandler)
-                    compassFallback = true
-                }
-                sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)?.let {
-                    sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI, sensorHandler)
-                    compassFallback = true
-                }
-                if (compassFallback) registered = true
-            }
-        }
-
         return registered
-    }
-
-    private fun publishFallbackHeading() {
-        if (!hasAccelerometerReading || !hasMagnetometerReading) return
-
-        val success = SensorManager.getRotationMatrix(
-            rotationMatrix, null, accelerometerReading, magnetometerReading
-        )
-        if (!success) return
-
-        SensorManager.getOrientation(rotationMatrix, orientation)
-        publishHeading(Math.toDegrees(orientation[0].toDouble()).toFloat())
-    }
-
-    private fun publishHeading(rawHeading: Float) {
-        val smoothed = smoothedHeading?.let {
-            CompassMath.smooth(it, rawHeading, 0.18f)
-        } ?: rawHeading
-        smoothedHeading = smoothed
-
-        val normalized = CompassMath.normalize(smoothed)
-        val now = SystemClock.elapsedRealtime()
-        val headingDelta = if (lastCompassDegrees == -1) 180f
-        else CompassMath.delta(lastCompassDegrees.toFloat(), normalized.toFloat())
-
-        if (now - lastCompassUpdateAt < 250L && headingDelta < 2f) return
-
-        lastCompassUpdateAt = now
-        lastCompassDegrees = normalized
-        WidgetPrefs.recordCompass(this, normalized, CompassMath.shortCardinal(normalized))
-        // PATCH 2: Use updateProvider() — named helpers removed from coordinator.
-        WidgetRenderCoordinator.updateProvider(this, CompassWidgetProvider::class.java)
     }
 
     private fun startLiveNotification() {

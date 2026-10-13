@@ -11,8 +11,6 @@
     <!-- Surfaces -->
     <color name="nothing_black">#000000</color>
     <color name="nothing_surface">#111111</color>
-    <color name="nothing_surface_raised">#1A1A1A</color>
-    <color name="nothing_border">#2A2A2A</color>
 
     <!-- Text, by opacity step: 100 / 90 / 60 / 40 -->
     <color name="text_display">#FFFFFF</color>
@@ -23,9 +21,31 @@
     <!-- Accent. Active / urgent only. -->
     <color name="nothing_red">#D71921</color>
 
+    <!-- Launcher icon ground. Named apart from the widget palette so the icon does not
+         change if the widget surface colour ever does. -->
+    <color name="ic_launcher_background">#000000</color>
+
     <!-- Dot-matrix ring. Differentiates by opacity, not hue. -->
-    <color name="dot_active">#E8E8E8</color>
-    <color name="dot_head">#D71921</color>
     <color name="dot_track">#2A2A2A</color>
-    <color name="dot_track_muted">#1A1A1A</color>
+
+    <!--
+        App-screen palette, kept deliberately apart from the widget palette above.
+
+        The widgets carry their own Dark / Light / Wallpaper setting, so their colours must
+        not move with the phone's theme. These do: values-night/ overrides every one of
+        them, which is what lets the settings screen follow the system while a widget set to
+        Dark stays dark on a light phone.
+
+        Values here are the LIGHT theme.
+    -->
+    <color name="app_background">#F6F6F7</color>
+    <color name="app_surface">#FFFFFF</color>
+    <color name="app_surface_alt">#F0F0F2</color>
+    <color name="app_border">#E3E3E6</color>
+    <color name="app_text">#0E0E10</color>
+    <color name="app_text_secondary">#5C5C63</color>
+    <color name="app_text_muted">#8A8A92</color>
+    <!-- Filled controls invert against the ground, so the pair moves together per theme. -->
+    <color name="app_fill">#0E0E10</color>
+    <color name="app_on_fill">#FFFFFF</color>
 </resources>

@@ -5,11 +5,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import com.yaksh.nothingwidgets.widget.renderers.BatteryWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.ClockWidgetRenderer
-import com.yaksh.nothingwidgets.widget.renderers.CompassWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.RingerWidgetRenderer
-import com.yaksh.nothingwidgets.widget.renderers.ScreenTimeWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.SpeedWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.StepsWidgetRenderer
+import com.yaksh.nothingwidgets.widget.renderers.TimerWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.TorchWidgetRenderer
 import com.yaksh.nothingwidgets.widget.renderers.WidgetRenderer
 
@@ -31,11 +30,10 @@ object WidgetRenderCoordinator {
     val catalog: List<WidgetRenderer> = listOf(
         RingerWidgetRenderer,
         StepsWidgetRenderer,
-        CompassWidgetRenderer,
         ClockWidgetRenderer,
         BatteryWidgetRenderer,
         TorchWidgetRenderer,
-        ScreenTimeWidgetRenderer,
+        TimerWidgetRenderer,
         SpeedWidgetRenderer,
     )
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A tappable preset. Tinted at render time like every other widget surface. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="@dimen/radius_control" />
+    <solid android:color="#FF2A2A2A" />
+</shape>

@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Flat surface, hairline border. No gradient, no shadow. -->
+<!--
+    Tinted at render time via RemoteViews.setColorStateList("setBackgroundTintList"), which
+    is how one opacity slider reaches every widget.
+
+    The colours below are only ever seen *untinted*, in the widget picker's preview — a
+    preview inflates the layout with no RemoteViews actions applied, so a white shape here
+    would show every widget as a blank white card. SRC_IN tinting discards the drawable's
+    RGB and keeps only its alpha, so a sensible default costs nothing.
+
+    The stroke is at 40 % alpha rather than a separate colour for the same reason: tinting
+    scales both by the theme's alpha, so the edge stays a touch more transparent than the
+    fill and still reads as a rim.
+-->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <corners android:radius="@dimen/radius_card" />
-    <solid android:color="@color/nothing_surface" />
+    <solid android:color="#FF111111" />
     <stroke
         android:width="@dimen/hairline"
-        android:color="@color/nothing_border" />
+        android:color="#662A2A2A" />
 </shape>

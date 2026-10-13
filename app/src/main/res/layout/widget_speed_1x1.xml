@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Both directions even at the smallest size. Showing only one of them made the widget
+    look like it was reporting upload alone, since nothing on the card said which way the
+    number was pointing.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetSpeedRoot"
     android:layout_width="match_parent"
@@ -6,25 +11,58 @@
     android:background="@drawable/bg_widget_card"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="@dimen/space_sm">
+    android:padding="@dimen/space_xs">
 
-    <TextView
-        android:id="@+id/speedDown"
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:fontFeatureSettings="tnum"
-        android:maxLines="1"
-        android:textColor="@color/text_display"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/speedUnit"
+        <TextView
+            android:id="@+id/speedDownLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="2dp"
+            android:text="@string/widget_speed_down_arrow"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/speedDown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textColor="@color/text_display"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:letterSpacing="0.08"
-        android:maxLines="1"
-        android:textAllCaps="true"
-        android:textColor="@color/text_disabled"
-        android:textSize="11sp" />
+        android:layout_marginTop="2dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/speedUpLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="2dp"
+            android:text="@string/widget_speed_up_arrow"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/speedUp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

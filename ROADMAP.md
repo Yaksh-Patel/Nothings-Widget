@@ -1184,3 +1184,455 @@ The 80-view lint warning is gone; two long-standing benign items remain (a delib
 Pixel 9 emulator, Android 17: the pin list builds all thirteen rows, the summary reads back
 `Pinned: Screen time 1, Calendar 1, Data usage 1, Network speed 1, Do Not Disturb 1`, and
 the collapsed status body renders every line.
+
+---
+
+## 20. Theming, clock faces, and distinguishing the ring widgets
+
+The feedback that opened this round: the widgets work well and feel smooth, but every
+ring-type widget looks the same, everything shares one theme, the speed widget felt laggy,
+and the clock has "a lot of scope" for faces. Plus a list of five widgets to remove.
+
+### 20a. Removed
+
+Weather, mobile data this month, your next event, free space and Do Not Disturb are gone —
+renderers, providers, layouts, strings, manifest entries and the permissions that only they
+needed (location for weather, and the DND-specific copy in the live-sync panel). The
+catalogue in `WidgetRenderCoordinator` is the single declaration, so removal was mostly
+deleting entries from that list and then chasing the resources each one owned.
+
+### 20b. Theming
+
+`WidgetTheme` / `WidgetThemes` resolve every colour a renderer draws with, so no renderer
+reaches for a colour resource directly any more. Three styles — dark, light, and wallpaper
+(Material You off the framework's own `system_neutral*` / `system_accent1_*` resources,
+which is why this still needs no library) — plus an opacity slider from fully transparent to
+opaque, and an accent swatch.
+
+The mechanism is `RemoteViews.setColorStateList(id, "setBackgroundTintList", …)` (API 31).
+For that to work the drawables have to be plain untinted shapes, so `bg_widget_card`,
+`bg_widget_orb` and `bg_compass_dial_widget` were rewritten and the `_alert` / `_on` orb
+variants deleted — the state is now a colour, not a different file.
+
+**Trap hit:** the tintable shapes were first written as white, which is correct for
+`SRC_IN` tinting but wrong for the widget picker, which inflates `previewLayout` with **no
+RemoteViews actions applied**. Every widget previewed as a blank white card. `SRC_IN`
+discards the drawable's RGB and keeps only its alpha, so the fix was to give the shapes a
+sensible dark default that only the preview ever sees.
+
+### 20c. Telling the ring widgets apart
+
+- **Battery** is now an actual battery cell — rounded body, terminal, an inset fill that
+  tracks the level, and a bolt while charging. At 1×1 it is the cell with the percentage
+  inside it, as asked.
+- **Steps** is a four-frame walking figure in a `ViewFlipper`, with a trail of 24 ground
+  dots that doubles as the progress meter.
+
+**Trap hit:** `ViewFlipper` is a `@RemoteView`, but of its own setters only
+`setFlipInterval` is a `@RemotableViewMethod` (`setDisplayedChild` / `showNext` come from
+`ViewAnimator`). The first version called `setBoolean(id, "setAutoStart", …)`, which throws
+`ActionException` at apply time and fails the *whole* widget rather than just the
+animation — the same class of bug as the bare `<View>` in the compass layout. Stopping the
+figure now goes through the flip interval instead. A sweep of every reflective RemoteViews
+call in the codebase against the SDK sources found no others.
+
+### 20d. Clock faces
+
+Nine faces: system, split-flap, calculator (DSEG7), dot matrix (Doto), pixel (Silkscreen),
+LED (Wallpoet), funky (Bungee), bubble (Fredoka) and mono (Major Mono Display). Plus a
+clock colour independent of the theme accent — an accent means "active or urgent" on every
+other widget, and a clock is never urgent.
+
+**The trap that shaped the design:** a widget cannot be given a font. `TextView` resolves an
+`android:fontFamily` pointing at a font *resource* only when
+`!context.isRestricted() && context.canLoadUnsafeResources()`, and a widget host's inflation
+context fails that check. The attribute is dropped in silence — no log, no exception — and
+Roboto comes back. The first implementation was 32 generated per-style layouts, all of which
+rendered identically on device.
+
+Two false leads on the way to that, both worth recording:
+- The fonts were **deflated** in the APK. `Typeface` memory-maps a font resource and falls
+  back silently when it cannot, so this looked like the same symptom. It was a real bug and
+  `noCompress += "ttf"` is now set — but it was not this bug.
+- The fonts themselves were fine: measuring text with each one in-process gave seven
+  distinct widths, which is what ruled out a bad subset and pointed at the host.
+
+So the design splits. System and split-flap keep `TextClock` and cost nothing. The seven
+lettered faces are drawn by `ClockArtFactory` and pushed by `ClockTickScheduler`:
+`AlarmManager.setWindow` on `RTC` (never `RTC_WAKEUP`), rescheduled from each tick so it
+re-aligns to the wall clock instead of accumulating drift, cancelled the moment no drawn
+face is selected or no clock widget is pinned. `APPWIDGET_UPDATE` could not be used as the
+tick — it is a protected broadcast — so it is a custom action aimed at the provider by
+component.
+
+The honest costs, all disclosed in the app: `setWindow` avoids needing
+`SCHEDULE_EXACT_ALARM`, and the system widens the window under app-standby (observed at
++33 s on a fresh install), so a minute can land late. In Doze the tick is deferred entirely,
+which is only ever while the screen is off.
+
+Split-flap is the **look** of a flip board, not the motion. Real flipping needs sub-minute
+frames, and a widget only redraws when something pushes to it.
+
+Fonts are subset to the glyphs a clock draws — 84 KB for all seven against 880 KB for the
+full families — and attributed in `THIRD_PARTY_LICENSES.md` with the OFL text shipped in
+assets.
+
+### 20e. Speed widget lag
+
+The push gate compared raw `TrafficStats` byte counters, which move on every sample from
+background chatter alone — so the widget repainted roughly once a second whether or not a
+digit changed. It now compares `NetworkSpeed.displayKey`, which buckets the values at the
+resolution the renderer actually draws. Totals sent and received are shown alongside the
+rate, straight from the since-boot counters rather than an accumulator of our own.
+
+### 20f. Verified on device
+
+- All nine clock faces rendered in a real 2×2 widget and compared side by side.
+- The minute tick: 07:27 → 07:29 with no interaction, driven only by the alarm.
+- The alarm is cancelled when a free face is selected (zero pending `CLOCK_TICK`).
+- Battery cell at 100 % and 35 %, clearly distinct from a dot ring.
+- Theme panel, clock-face chips and both swatch rows.
+- Widget picker previews render dark, not white.
+
+### 20g. Left open
+
+- The steps walk cycle has not been seen animating on a device: this emulator exposes no
+  step counter, so the widget is correctly unavailable there.
+- Selection on the swatch rows was first shown by dimming the unselected ones, which made
+  the palette unreadable — a muted red and a muted orange are the same swatch at a glance.
+  Both rows now use a ring instead, and the theme accent row gained a selection indicator it
+  never had.
+
+---
+
+## 21. Round two: what the first pass got wrong
+
+Four things came back from real use on a Pixel, plus one this round found on the way.
+
+### 21a. The accent did nothing
+
+The swatch was wired to every renderer and still appeared to do nothing, because every
+place it was used was an *urgency* state: a low battery, an over-budget screen time, a
+silenced ringer. With a healthy phone, nothing on the home screen ever took the colour.
+
+Split into two roles. `WidgetTheme.accent` is now the **live** colour — battery fill, ring
+progress, the pedometer trail, a lit torch or ringer orb, a moving byte count — and
+`WidgetTheme.urgent` is a fixed Nothing red for trouble, never user-selectable. The two had
+to be separated rather than merged: with one colour, choosing green would have painted
+"your battery is nearly dead" in green.
+
+The swatch order changed too. Mono is now first and therefore the default, so the stock set
+stays monochrome; the red is still offered, but as a choice. It could not stay the default
+once the accent drove healthy states, or every widget would have been red out of the box.
+
+### 21b. One opacity for everything
+
+The clock now has its own slider. `WidgetThemes.resolve` takes an optional opacity
+override, and the clock renderer is the one caller that passes it.
+
+### 21c. Speed widget
+
+Totals sat inside the Up column, which read as though 68 GB down / 33 GB up were properties
+of the upload figure. The 4×2 layout is now a row of two columns with the totals and the
+caption spanning the full width beneath.
+
+The 1×1 and 2×1 sizes showed download only, with nothing on the card saying which direction
+it was — so it read as an upload figure. Both now show `↓` and `↑` with their own values.
+The `Slots` enum gained a `totals` flag, since the small layouts have both rates but no
+room for a totals line.
+
+### 21d. The walking figure never stopped
+
+A `ViewFlipper` on a 220 ms interval walks forever, whether or not anybody is walking. A
+widget that animates on a timer says "live" when all it means is "running".
+
+Replaced with the Nothing OS pedometer idea: **the figure's position along a dotted trail
+is the progress, and its pose comes from the step count.** Nothing pushes an update unless
+the sensor reports movement, so the figure advances exactly when steps do and is still the
+rest of the time. It is one bitmap and no flipper — which also retires the
+`setAutoStart` hazard from §20c entirely.
+
+The poses are two hand-drawn dot grids — an open stride and a passing position — cycled as
+open / passing / mirrored-open / passing. The first passing pose was drawn off-centre from
+the torso column and read as a totem rather than a person; both poses now hang off the same
+column.
+
+### 21e. Found on the way: the 1×1 battery percentage was invisible
+
+The percentage is drawn on top of the cell at 1×1, in `textPrimary` — over a fill that was
+also `textPrimary`. White on white. The 1×1 slot now mutes the fill to a third, which keeps
+both the level and the number readable at any charge.
+
+### 21f. Verified on device
+
+- Blue accent visible on the battery fill; clock at 35 % opacity next to a solid speed card.
+- Speed totals spanning the full width; both directions at 1×1.
+- Battery percentage legible inside the cell at 1×1.
+- The pedometer at 42 % of goal, travelled trail dots in the accent.
+
+---
+
+## 22. Round three: the app screen, the icon, and what actually stays resident
+
+### 22a. Speed totals, again
+
+Splitting the totals off the Up column put them full-width underneath, which then read as
+belonging to Down. There is no neutral place for a shared line between two columns, so
+there are now two lines: each direction's since-boot total sits directly under its own rate.
+
+### 22b. "The app is still running in background"
+
+Measured before changing anything. With only a ringer widget pinned and live sync off:
+`dumpsys activity services` reports **no service at all**, and the process sits at
+`oom_adj 700`, state `LAST` — Android's cached "previous app", which holds no wakelock, runs
+no code and is reclaimed on demand. Nothing was wrong with when the service starts.
+
+What *was* wrong is what the service does once it is up for some other reason.
+`syncStateObserver()` gated only on "is a ringer widget pinned", never on the live-sync
+setting, so any time the service ran — for the speed widget, for a lit torch — it also
+registered `RINGER_MODE_CHANGED`, `VOLUME_CHANGED_ACTION` and `ACTION_BATTERY_CHANGED`
+listeners nobody had opted into. `ACTION_BATTERY_CHANGED` in particular fires on temperature
+and voltage drift, so that was a steady stream of wake-ups for a widget that was never asked
+to be live.
+
+Live sync is now **per widget** rather than one global switch, with the old boolean migrated
+across once. A ringer set to follow the volume keys no longer signs up battery and torch,
+the observer registers only the halves actually wanted, and each widget's card states in
+plain words whether it is one of the things keeping a service alive.
+
+### 22c. App icon
+
+It was a flat `layer-list` — no adaptive icon, so nothing to mask or animate with, and no
+themed-icon layer at all. Replaced with a proper adaptive icon: background, foreground and
+`monochrome`, drawn as the dot ring the widgets are built from with the head dot in the
+Nothing red. Sized by rendering it under both the circle and squircle masks and picking from
+three candidates — ring radius 21, dot 4.6, which sits inside the 36 dp the mask can reach
+while still reading as a ring rather than a speckle at launcher size.
+
+### 22d. The app screen
+
+Rebuilt. Was: one column of panels — hero, theme, clock, step goal, screen-time budget,
+status, live sync, permissions, pin list, battery note — each with a paragraph, dark-only
+regardless of the system setting.
+
+Now: three tabs, a card per widget with that widget's settings folded inside it, and
+day/night support. The `app_*` colour set is deliberately separate from the widget palette
+so the two can disagree — the screen follows the phone while a widget set to Dark stays dark.
+
+`WidgetRenderer` gained `descriptionRes`, `settingsLayout` and `liveSyncTarget`, which keeps
+the catalogue the single declaration: the screen builds itself from it and adding a widget
+still touches no Activity code.
+
+**Trap hit:** once the app had a light theme, the mono accent swatch became a white circle
+on a white card and vanished. Swatches now carry a hairline outline at rest and swap it for
+the selection ring when chosen.
+
+Dead weight removed with the old screen: 21 strings, a layout, two colours and a drawable.
+Lint is down to two deliberate findings (`commit()` for the step-rollover race, and a
+plurals suggestion).
+
+---
+
+## 23. Tier 3, first slice
+
+Three built, from §5b's Tier 3 plus the one Tier 1 item that never shipped.
+
+### 23a. Timer (Tier 1 #6, finally)
+
+`Chronometer` turns out to be the best-behaved remotable view in the set: it is a
+`@RemoteView` and its `setBase`, `setCountDown`, `setFormat` and `setStarted` are all
+`@RemotableViewMethod`s, so the launcher counts the digits down in its own process. A
+running timer costs nothing — no service, no per-second push, no `updatePeriodMillis`. The
+renderer runs four times per timer: start, extend, cancel, expire.
+
+Only the expiry has to be exact, and that is one alarm. `AlarmManager.setAlarmClock` is the
+right call — exact, Doze-exempt, surfaced by the system as a real alarm.
+
+**Trap hit:** it is *not* permission-free, contrary to what the first version's comment
+claimed. `setAlarmClock` counts as an exact alarm on API 31+, and the first tap on a preset
+crashed the process with a `SecurityException` out of a BroadcastReceiver. The manifest now
+declares `USE_EXACT_ALARM` (install-granted, and a countdown is exactly the feature it
+exists for) with `SCHEDULE_EXACT_ALARM` capped at API 32 for the rest of the minSdk range,
+and `schedule()` checks `canScheduleExactAlarms()` and falls back to a ten-second window
+rather than throwing. A timer a few seconds late beats a timer that cannot be set.
+
+The deadline is stored as wall-clock, not `elapsedRealtime`: the latter resets on reboot, so
+a five-minute timer would come back from a restart with five minutes still to go. The
+`Chronometer` base is derived at render time, and `SystemEventReceiver` re-arms the alarm
+after a reboot or package replace.
+
+Presets are 1 / 5 / 10 / 25 minutes; while running the same four slots become +1m, +5m,
++10m and Stop, so the card does not change height when a timer starts. Request codes differ
+per action *and* per minute value — PendingIntents that match on everything but their extras
+are the same PendingIntent, so a shared code would make every preset start whichever one was
+built last.
+
+### 23b. World clock (Tier 3 #17)
+
+`TextClock.setTimeZone` is remotable, so each row formats itself on the minute in the
+launcher. Up to three cities from a curated list of sixteen — not the ~600 ids
+`ZoneId.getAvailableZoneIds()` returns, because a widget has room for a city and a picker
+of six hundred entries is not a picker.
+
+Zones are stored comma-joined rather than as a `StringSet`, because the order is what the
+widget lists them in and a Set does not keep it. Picking a fourth city drops the oldest
+rather than ignoring the tap — a picker that silently does nothing reads as broken.
+
+**Trap hit:** the picker started as a vertical list, which made the card taller than the
+screen and buried every widget below it. It is a horizontal chip row now, like the clock
+faces.
+
+### 23c. Level (Tier 3 #14)
+
+`TYPE_GRAVITY` where the device has one — it is the accelerometer with the motion already
+filtered out, so it is both steadier and cheaper than doing that here — falling back to
+`TYPE_ACCELEROMETER`, which the compass may already be using, so the handler feeds both.
+
+The bubble floats to the *high* side, against the tilt, because that is what a bubble in
+fluid does; moving it with the tilt would be read backwards by anyone who has used a real
+level. Full deflection at 12°, clamped so a phone stood on end still shows the bubble
+against the rim.
+
+Publishing is gated on the tenth of a degree actually drawn. A gravity sensor at
+`SENSOR_DELAY_UI` delivers ~60 samples a second and the last decimal never sits still, so
+pushing per sample would be sixty binder calls a second to redraw an identical bubble — the
+same mistake the speed widget made before it compared what it draws rather than what it
+measures.
+
+**Trap hit:** the vial rendered as nothing at first. `layout_width="0dp"` with a weight
+inside a *vertical* LinearLayout is a zero-width view — the weight only applies to height.
+
+### 23d. Not built, and why
+
+- **#13 Glyph progress strip** — worth doing now that the timer exists to bind it to.
+- **#16 Breathing Break** — a `ViewFlipper` is honest here, unlike the walking figure: the
+  animation *is* the content rather than a claim about live data.
+- **#15 Barometer / altitude** — cheap given the sensor service, but niche.
+- **#18 Quick Look** — a composite panel; low marginal value beside the cards it composes.
+- **#19 Contacts quick-dial** — needs `READ_CONTACTS` and an in-app picker.
+- **#20 Photos** — §5b already called it the least aligned with a monochrome set.
+
+---
+
+## 24. Tier 3, second slice
+
+### 24a. One minute alarm, not several
+
+`ClockTickScheduler` became `MinuteTicker`. There are now two things that must redraw on
+the minute — a drawn clock face, and a progress strip bound to the timer — and one alarm
+each would be two wake-ups a minute to do one piece of work. Same `RTC`-not-`RTC_WAKEUP`,
+same `setWindow`, same reschedule-from-the-tick; it just asks two questions instead of one,
+and a third caller is now free.
+
+The tick also moved off `ClockWidgetProvider` and onto `WidgetActionReceiver`, which is
+where a broadcast serving several providers belongs. The manifest `<action>` went with it —
+an explicit intent to a non-exported receiver needs no filter.
+
+### 24b. Progress strip (Tier 3 #13)
+
+Twenty-eight dots, filled from the left, with the dot at the boundary drawn full size while
+the rest of the unfilled run is smaller — which is what makes it readable without a number.
+Discrete rather than a smooth bar on purpose: a widget is redrawn on events, not on a frame
+clock, so a continuous-looking fill would claim a resolution the updates behind it do not
+have.
+
+Four sources. Battery, steps and screen time are each already pushed by something watching
+them, so a strip bound to one redraws on the same events its own widget does — free. The
+timer is the exception and the only reason `MinuteTicker` ever wakes for this widget;
+starting or stopping a timer now repaints the strip and re-evaluates the tick in one place
+(`TimerController.onTimerStateChanged`).
+
+The timer source needed a denominator, so the timer's original length is recorded alongside
+its deadline — "remaining" alone cannot say how far through a countdown you are. The strip
+drains rather than fills for that source, because a countdown empties.
+
+### 24c. Breathe (Tier 3 #16)
+
+A ring of dots that swells and settles on a six-second cycle: eight frames in a
+`ViewFlipper`, advanced inside the launcher, so the renderer runs when the widget is placed
+or re-themed and never again.
+
+This is the same mechanism the step counter lost in §21d, used for the opposite reason. There
+the motion was pretending to be live data; here the motion *is* the content — a pacer that
+only moved when something was pushed to it would not be a pacer. It is the one widget in the
+set that animates continuously, and its description says so.
+
+The radius follows a raised cosine rather than a straight line, because a breath eases at the
+top and bottom and a linear pulse reads as mechanical. Dot size grows with the radius so the
+ring gains presence as it expands rather than merely moving outward. Frames are capped at
+220 px because all eight are held in the RemoteViews at once — about 1 MB crossing the
+binder, against ~8 MB if they had been drawn at full card resolution.
+
+### 24d. Verified on device
+
+- Progress strip at 35 % battery, and bound to a running timer at 4:59 with a full strip.
+- Exactly two alarms with a timer running and the strip bound to it: one shared minute tick,
+  one exact expiry.
+- The breathing ring photographed a second apart, small dots to large — it flips.
+- No bitmap-memory warnings from the launcher.
+
+### 24e. Still not built
+
+`#15 Barometer / altitude`, `#18 Quick Look`, `#19 Contacts quick-dial`, `#20 Photos` —
+reasons unchanged from §23d.
+
+---
+
+## 25. Cutting back to eight
+
+Five widgets removed on review: **Compass**, **Level**, **Progress**, **Breathe** and
+**World clock**. The reasoning, widget by widget:
+
+- **Progress** was redundancy dressed as a feature. Three of its four sources restated what
+  the Battery, Steps and Screen time widgets already showed; only the timer binding was new,
+  and that was also the only source costing a minute tick.
+- **Breathe** was a nice object with a narrow use, and the only widget in the set that
+  animated continuously. Unused, that is pure cost.
+- **Compass** and **Level** both held the foreground service alive whenever they were on a
+  screen, for occasional-use readings.
+- **World clock** simply was not wanted.
+
+Everything they owned went with them: 14 Kotlin files, 22 layouts, 5 provider descriptors,
+2 drawables, 41 strings, the `sensor.compass` feature declaration, and 202 lines of
+`WidgetArtFactory`. Also gone are the state and plumbing only they used — compass and level
+snapshots, world-zone and glyph-source preferences, the timer's stored total (a denominator
+only the strip needed), `CompassMath`, `LevelMath`, and the rotation-matrix and
+magnetometer fields in the sensor service.
+
+`MinuteTicker` stays generalised even though only the drawn clock faces use it now. It was
+built when a second caller needed the same minute, and two alarms doing one piece of work is
+a mistake worth not making twice.
+
+Lint is down to a single finding — the deliberate `commit()` behind the step-rollover race.
+The `PluralsCandidate` warning went with the compass string that caused it.
+
+The remaining Tier 3 items — barometer, Quick Look, contacts quick-dial, photos — are
+**not planned**. The backlog is closed.
+
+### The eight that remain
+
+Ringer, Steps, Clock, Battery, Torch, Screen time, Timer, Network speed.
+
+---
+
+## 26. Screen time removed — seven widgets, backlog closed
+
+Screen time went the same way as the five before it. With it went `ScreenTimeReader`, the
+`PACKAGE_USAGE_STATS` special access (the app now declares no special-access permission at
+all), the budget preference, 19 strings, 5 layouts, a drawable — and the **dot ring**, which
+turned out to have exactly one caller. The motif the whole design language started from is
+gone, because everything that used to draw a ring is now drawn as the thing it actually
+measures: a battery cell, a walking figure on a trail.
+
+`WidgetArtFactory` is down from 551 lines to roughly 250, and the manifest's permission list
+is nine entries with nothing needing a settings-screen visit to grant.
+
+### The seven
+
+Ringer, Steps, Clock, Battery, Torch, Timer, Network speed.
+
+### Closed
+
+Tiers 1 and 2 are complete or deliberately cut. Tier 3 shipped three and then removed two of
+them. Barometer, Quick Look, contacts quick-dial and photos are not planned. There is no
+remaining backlog.

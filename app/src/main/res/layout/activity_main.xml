@@ -1,449 +1,278 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Nothing rhythm: 8px base spacing, hairline borders, radii <= 16dp, no gradients or
-    shadows. Hierarchy comes from scale and spacing — section labels are 11sp secondary,
-    body is 15sp primary, hero numerals are monospace. Two weights only.
+    Three tabs over one scroll view, rather than the single long column this used to be.
+
+    The old screen put the theme, the step goal, the screen-time budget, the permissions and
+    the pin list in one stack of unrelated panels, each with a paragraph of explanation. It
+    was dark-only, and finding any one setting meant scrolling past all the others.
+
+    Now: Widgets holds a card per widget with that widget's own settings inside it, Look
+    holds only what applies to all of them, and System holds permissions and state. The
+    tab bar is three views whose visibility is swapped — this app has no dependencies, so
+    there is no ViewPager to reach for, and three sections do not need one.
 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/rootScroll"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootColumn"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:scrollbars="none">
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_lg"
+        android:paddingHorizontal="@dimen/space_md"
+        android:text="@string/app_name"
+        android:textColor="@color/app_text"
+        android:textSize="28sp"
+        android:textStyle="bold" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="@dimen/space_md"
-        android:paddingTop="@dimen/space_xl"
-        android:paddingBottom="@dimen/space_lg">
+        android:layout_marginTop="@dimen/space_md"
+        android:background="@drawable/bg_status_chip"
+        android:layout_marginHorizontal="@dimen/space_md"
+        android:orientation="horizontal"
+        android:padding="4dp">
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_status_chip"
-            android:letterSpacing="0.08"
-            android:paddingHorizontal="@dimen/space_sm"
-            android:paddingVertical="@dimen/space_xs"
-            android:text="@string/hero_badge"
-            android:textAllCaps="true"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
+            android:id="@+id/tabWidgets"
+            style="@style/TabPill"
+            android:text="@string/tab_widgets" />
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_md"
-            android:text="@string/hero_title"
-            android:textColor="@color/text_display"
-            android:textSize="32sp"
-            android:textStyle="bold" />
+            android:id="@+id/tabLook"
+            style="@style/TabPill"
+            android:text="@string/tab_look" />
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_sm"
-            android:text="@string/hero_body"
-            android:textColor="@color/text_secondary"
-            android:textSize="15sp" />
+            android:id="@+id/tabSystem"
+            style="@style/TabPill"
+            android:text="@string/tab_system" />
+    </LinearLayout>
 
-        <!-- ══ Step goal ══ -->
+    <ScrollView
+        android:id="@+id/rootScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xl"
-            android:background="@drawable/bg_panel"
             android:orientation="vertical"
-            android:padding="@dimen/space_md">
+            android:paddingHorizontal="@dimen/space_md"
+            android:paddingTop="@dimen/space_md"
+            android:paddingBottom="@dimen/space_xl">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/goal_title"
-                android:textAllCaps="true"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/goalValue"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:fontFeatureSettings="tnum"
-                android:textColor="@color/text_display"
-                android:textSize="40sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/goalSummary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="@string/goal_body"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <SeekBar
-                android:id="@+id/goalSeekBar"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:progressTint="@color/text_primary"
-                android:thumbTint="@color/text_display" />
-
+            <!-- ══ Tab: Widgets ══ -->
+            <!-- One card per catalogue entry, added at runtime; this pane is the list. -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFeatureSettings="tnum"
-                    android:text="@string/goal_range_low"
-                    android:textColor="@color/text_disabled"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFeatureSettings="tnum"
-                    android:text="@string/goal_range_high"
-                    android:textColor="@color/text_disabled"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- ══ Screen time budget ══ -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_md"
-            android:background="@drawable/bg_panel"
-            android:orientation="vertical"
-            android:padding="@dimen/space_md">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/screen_time_title"
-                android:textAllCaps="true"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/screenTimeBudgetValue"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:fontFeatureSettings="tnum"
-                android:textColor="@color/text_display"
-                android:textSize="40sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="@string/screen_time_body"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <SeekBar
-                android:id="@+id/screenTimeSeekBar"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:progressTint="@color/text_primary"
-                android:thumbTint="@color/text_display" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFeatureSettings="tnum"
-                    android:text="@string/screen_time_range_low"
-                    android:textColor="@color/text_disabled"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFeatureSettings="tnum"
-                    android:text="@string/screen_time_range_high"
-                    android:textColor="@color/text_disabled"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- ══ Live status ══ -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_md"
-            android:background="@drawable/bg_panel"
-            android:orientation="vertical"
-            android:padding="@dimen/space_md">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/status_title"
-                android:textAllCaps="true"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/ringerStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:textColor="@color/text_display"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-
-            <!-- One view, newline-separated, rather than a TextView per line. -->
-            <TextView
-                android:id="@+id/statusBody"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:lineSpacingExtra="6sp"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/refreshButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_refresh"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-        </LinearLayout>
-
-        <!-- ══ Live ringer sync ══ -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_md"
-            android:background="@drawable/bg_panel"
-            android:orientation="vertical"
-            android:padding="@dimen/space_md">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/live_sync_title"
-                android:textAllCaps="true"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="@string/live_sync_body"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <Button
-                android:id="@+id/liveSyncButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:background="@drawable/bg_action_button_secondary"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_live_sync_enable"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-        </LinearLayout>
-
-        <!-- ══ Permissions ══ -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_md"
-            android:background="@drawable/bg_panel"
-            android:orientation="vertical"
-            android:padding="@dimen/space_md">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/permissions_title"
-                android:textAllCaps="true"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="@string/permission_policy_body"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <Button
-                android:id="@+id/notificationPolicyButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_grant_policy"
-                android:textAllCaps="false"
-                android:textColor="@color/nothing_black" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="@string/permission_activity_body"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <Button
-                android:id="@+id/activityPermissionButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_grant_activity"
-                android:textAllCaps="false"
-                android:textColor="@color/nothing_black" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="@string/permission_usage_body"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <Button
-                android:id="@+id/usageAccessButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_grant_usage"
-                android:textAllCaps="false"
-                android:textColor="@color/nothing_black" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="@string/permission_notification_body"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <Button
-                android:id="@+id/notificationPermissionButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_action_button"
-                android:minHeight="52dp"
-                android:stateListAnimator="@null"
-                android:text="@string/action_grant_notifications"
-                android:textAllCaps="false"
-                android:textColor="@color/nothing_black" />
-        </LinearLayout>
-
-        <!-- ══ Pin widgets ══ -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_md"
-            android:background="@drawable/bg_panel"
-            android:orientation="vertical"
-            android:padding="@dimen/space_md">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/pin_title"
-                android:textAllCaps="true"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="@string/pin_body"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <!--
-                Filled at runtime from WidgetRenderCoordinator.catalog, so a new widget
-                needs no change here at all.
-            -->
-            <LinearLayout
-                android:id="@+id/pinList"
+                android:id="@+id/paneWidgets"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
-        </LinearLayout>
 
-        <!-- ══ Battery note ══ -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_md"
-            android:background="@drawable/bg_panel"
-            android:orientation="vertical"
-            android:padding="@dimen/space_md">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/footnote_title"
-                android:textAllCaps="true"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
+            <!-- ══ Tab: Look ══ -->
+            <LinearLayout
+                android:id="@+id/paneLook"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="@string/footnote_body"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
+                android:background="@drawable/bg_panel"
+                android:orientation="vertical"
+                android:padding="@dimen/space_md"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.08"
+                    android:text="@string/theme_title"
+                    android:textAllCaps="true"
+                    android:textColor="@color/app_text_muted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:text="@string/theme_body"
+                    android:textColor="@color/app_text_secondary"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_md"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/themeDarkButton"
+                        style="@style/ThemeChoice"
+                        android:text="@string/theme_dark" />
+
+                    <Button
+                        android:id="@+id/themeLightButton"
+                        style="@style/ThemeChoice"
+                        android:layout_marginStart="@dimen/space_sm"
+                        android:text="@string/theme_light" />
+
+                    <Button
+                        android:id="@+id/themeDynamicButton"
+                        style="@style/ThemeChoice"
+                        android:layout_marginStart="@dimen/space_sm"
+                        android:text="@string/theme_dynamic" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_md"
+                    android:letterSpacing="0.08"
+                    android:text="@string/theme_opacity_title"
+                    android:textAllCaps="true"
+                    android:textColor="@color/app_text_muted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/themeOpacityValue"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/app_text"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/themeOpacitySeekBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:letterSpacing="0.08"
+                    android:text="@string/theme_accent_title"
+                    android:textAllCaps="true"
+                    android:textColor="@color/app_text_muted"
+                    android:textSize="11sp" />
+
+                <LinearLayout
+                    android:id="@+id/themeAccentRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:orientation="horizontal" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:text="@string/theme_accent_body"
+                    android:textColor="@color/app_text_muted"
+                    android:textSize="12sp" />
+                </LinearLayout>
+
+            <!-- ══ Tab: System ══ -->
+            <LinearLayout
+                android:id="@+id/paneSystem"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_panel"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_md">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.08"
+                        android:text="@string/status_title"
+                        android:textAllCaps="true"
+                        android:textColor="@color/app_text_muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/ringerStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:textColor="@color/app_text"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/statusBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:lineSpacingExtra="3dp"
+                        android:textColor="@color/app_text_secondary"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/refreshButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_md"
+                        android:background="@drawable/bg_action_button_secondary"
+                        android:minHeight="48dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/action_refresh"
+                        android:textAllCaps="false"
+                        android:textColor="@color/app_text"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:background="@drawable/bg_panel"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_md">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.08"
+                        android:text="@string/footnote_title"
+                        android:textAllCaps="true"
+                        android:textColor="@color/app_text_muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/footnote_body"
+                        android:textColor="@color/app_text_secondary"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/notificationPermissionButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_md"
+                        android:background="@drawable/bg_action_button_secondary"
+                        android:minHeight="48dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/action_grant_notifications"
+                        android:textAllCaps="false"
+                        android:textColor="@color/app_text"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</LinearLayout>

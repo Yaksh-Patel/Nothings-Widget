@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.yaksh.nothingwidgets.data.WidgetPrefs
+import com.yaksh.nothingwidgets.util.TimerController
 import kotlin.concurrent.thread
 
 /**
@@ -49,5 +50,11 @@ class SystemEventReceiver : BroadcastReceiver() {
 
         WidgetRenderCoordinator.updateAll(context)
         SensorServiceController.sync(context)
+        // A minute alarm does not survive a reboot or a package replace, so the drawn clock
+        // faces would freeze on whatever they last showed until something else pushed them.
+        MinuteTicker.sync(context)
+        // Pending alarms do not survive a reboot or a package replace, so a running timer
+        // would count down to zero on screen and then simply sit there.
+        TimerController.restore(context)
     }
 }

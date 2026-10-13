@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:letterSpacing="0.08"
+        android:text="@string/clock_face_title"
+        android:textAllCaps="true"
+        android:textColor="@color/app_text_muted"
+        android:textSize="11sp" />
+
+    <!-- Nine faces do not fit a phone's width, and wrapping them would bury the last few. -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:clipToPadding="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/clockFaceRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/clockFaceHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:textColor="@color/app_text_muted"
+        android:textSize="12sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_md"
+        android:letterSpacing="0.08"
+        android:text="@string/clock_opacity_title"
+        android:textAllCaps="true"
+        android:textColor="@color/app_text_muted"
+        android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/clockOpacityValue"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:fontFeatureSettings="tnum"
+        android:textColor="@color/app_text"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <SeekBar
+        android:id="@+id/clockOpacitySeekBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:letterSpacing="0.08"
+        android:text="@string/clock_color_title"
+        android:textAllCaps="true"
+        android:textColor="@color/app_text_muted"
+        android:textSize="11sp" />
+
+    <LinearLayout
+        android:id="@+id/clockColorRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:orientation="horizontal" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:text="@string/clock_fonts_credit"
+        android:textColor="@color/app_text_muted"
+        android:textSize="11sp" />
+</LinearLayout>

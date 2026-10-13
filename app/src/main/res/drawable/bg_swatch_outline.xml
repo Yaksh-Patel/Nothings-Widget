@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Resting outline for a colour swatch.
+
+    Without it the mono swatch is a white circle on a white card and simply disappears —
+    which is exactly what happened once the app gained a light theme. A hairline in the
+    border colour keeps every swatch visible whichever way the phone is themed, and sits in
+    the same background slot the selection ring uses so the two just swap.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <stroke
+        android:width="@dimen/hairline"
+        android:color="@color/app_border" />
+</shape>

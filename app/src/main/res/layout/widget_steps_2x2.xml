@@ -6,39 +6,47 @@
     android:background="@drawable/bg_widget_card"
     android:padding="@dimen/space_sm">
 
+    <!--
+        One image, not an animation. The figure's place along the trail is the progress and
+        its pose comes from the step count, so it advances only when steps do.
+    -->
     <ImageView
-        android:id="@+id/stepsProgressRing"
+        android:id="@+id/stepsTrail"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="@dimen/space_sm"
+        android:adjustViewBounds="true"
         android:contentDescription="@string/widget_steps_title"
         android:scaleType="fitCenter" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/space_sm">
 
         <TextView
             android:id="@+id/stepsValue"
-            android:text="@string/widget_steps_preview_value"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:text="@string/widget_steps_preview_value"
+            android:textColor="@color/text_display"
             android:fontFeatureSettings="tnum"
             android:maxLines="1"
-            android:textColor="@color/text_display"
-            android:textSize="30sp"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/stepsGoal"
-            android:text="@string/widget_steps_preview_goal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
+            android:text="@string/widget_steps_preview_goal"
+            android:textColor="@color/text_secondary"
             android:fontFeatureSettings="tnum"
             android:maxLines="1"
-            android:textColor="@color/text_secondary"
             android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>

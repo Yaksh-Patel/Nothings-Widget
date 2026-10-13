@@ -1,10 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Smallest size shows the battery itself with the percentage inside it, rather than a
+    bare number: at 1x1 the shape is what makes the widget identifiable at a glance.
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetBatteryRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_card"
     android:padding="@dimen/space_sm">
+
+    <ImageView
+        android:id="@+id/batteryCell"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:contentDescription="@string/widget_battery_description"
+        android:scaleType="fitCenter" />
 
     <TextView
         android:id="@+id/batteryValue"
@@ -13,7 +25,6 @@
         android:layout_gravity="center"
         android:fontFeatureSettings="tnum"
         android:maxLines="1"
-        android:textColor="@color/text_display"
-        android:textSize="22sp"
+        android:textSize="13sp"
         android:textStyle="bold" />
 </FrameLayout>

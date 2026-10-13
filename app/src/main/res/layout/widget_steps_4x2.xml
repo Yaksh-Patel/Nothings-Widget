@@ -4,15 +4,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_card"
+    android:baselineAligned="false"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:padding="@dimen/space_md">
 
     <ImageView
-        android:id="@+id/stepsProgressRing"
+        android:id="@+id/stepsTrail"
         android:layout_width="0dp"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:layout_weight="4"
+        android:adjustViewBounds="true"
         android:contentDescription="@string/widget_steps_title"
         android:scaleType="fitCenter" />
 
@@ -29,7 +31,6 @@
             android:layout_height="wrap_content"
             android:fontFeatureSettings="tnum"
             android:maxLines="1"
-            android:textColor="@color/text_display"
             android:textSize="34sp"
             android:textStyle="bold" />
 
@@ -40,7 +41,6 @@
             android:layout_marginTop="@dimen/space_xs"
             android:fontFeatureSettings="tnum"
             android:maxLines="1"
-            android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
         <TextView
@@ -52,7 +52,6 @@
             android:maxLines="1"
             android:text="@string/widget_steps_title"
             android:textAllCaps="true"
-            android:textColor="@color/text_disabled"
             android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

@@ -9,6 +9,9 @@ import android.provider.Settings
 import android.util.SizeF
 import android.widget.RemoteViews
 import com.yaksh.nothingwidgets.R
+import com.yaksh.nothingwidgets.data.WidgetPrefs
+import com.yaksh.nothingwidgets.data.WidgetTheme
+import com.yaksh.nothingwidgets.data.WidgetThemes
 import com.yaksh.nothingwidgets.util.AudioController
 import com.yaksh.nothingwidgets.util.RingerMode
 import com.yaksh.nothingwidgets.util.RingerSnapshot
@@ -21,16 +24,25 @@ object RingerWidgetRenderer : WidgetRenderer {
 
     override val nameRes: Int = R.string.widget_ringer_name
 
+
+    override val descriptionRes: Int = R.string.widget_ringer_description
+
+    override val settingsLayout: Int = R.layout.settings_ringer
+
+    override val liveSyncTarget: WidgetPrefs.LiveSyncTarget =
+        WidgetPrefs.LiveSyncTarget.RINGER
+
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         // Always read a fresh snapshot — the mode can change from the hardware keys,
         // from DND, or from another app, none of which route through this widget.
         val state = AudioController.snapshot(context)
+        val theme = WidgetThemes.resolve(context)
 
         val views = RemoteViews(
             mapOf(
-                SizeF(40f, 40f) to build(context, R.layout.widget_ringer_1x1, state, withLabel = false),
-                SizeF(110f, 40f) to build(context, R.layout.widget_ringer_2x1, state, withLabel = true),
-                SizeF(110f, 110f) to build(context, R.layout.widget_ringer_2x2, state, withLabel = true),
+                SizeF(40f, 40f) to build(context, theme, R.layout.widget_ringer_1x1, state, withLabel = false),
+                SizeF(110f, 40f) to build(context, theme, R.layout.widget_ringer_2x1, state, withLabel = true),
+                SizeF(110f, 110f) to build(context, theme, R.layout.widget_ringer_2x2, state, withLabel = true),
             )
         )
 
@@ -39,15 +51,30 @@ object RingerWidgetRenderer : WidgetRenderer {
 
     private fun build(
         context: Context,
+        theme: WidgetTheme,
         layoutId: Int,
         state: RingerSnapshot,
         withLabel: Boolean
     ): RemoteViews = RemoteViews(context.packageName, layoutId).apply {
+        ThemeApplier.card(this, R.id.widgetRingerRoot, theme)
         setImageViewResource(R.id.ringerIcon, iconFor(state))
-        setInt(R.id.ringerOrb, "setBackgroundResource", orbFor(state))
+
+        // Silent is the one state you can be caught out by, so it takes the urgent red
+        // rather than the accent — a green "your phone is on silent" would be useless.
+        // The other two sit on the neutral track colour.
+        val silent = state.mode == RingerMode.SILENT
+        ThemeApplier.orb(this, R.id.ringerOrb, R.id.ringerIcon, isOn = silent, theme = theme)
+        if (silent) {
+            setColorStateList(
+                R.id.ringerOrb,
+                "setBackgroundTintList",
+                android.content.res.ColorStateList.valueOf(theme.urgent)
+            )
+        }
 
         if (withLabel) {
             setTextViewText(R.id.ringerMode, context.getString(labelFor(state.mode)))
+            setTextColor(R.id.ringerMode, theme.textPrimary)
         }
 
         setOnClickPendingIntent(R.id.ringerOrb, togglePendingIntent(context))
@@ -62,11 +89,6 @@ object RingerWidgetRenderer : WidgetRenderer {
         state.isQuiet -> R.drawable.ic_ringer_min
         else -> R.drawable.ic_ringer_max
     }
-
-    /** Red ring only for silent — the one genuinely "you will miss a call" state. */
-    private fun orbFor(state: RingerSnapshot): Int =
-        if (state.mode == RingerMode.SILENT) R.drawable.bg_widget_orb_alert
-        else R.drawable.bg_widget_orb
 
     private fun labelFor(mode: RingerMode): Int = when (mode) {
         RingerMode.SILENT -> R.string.silent_label

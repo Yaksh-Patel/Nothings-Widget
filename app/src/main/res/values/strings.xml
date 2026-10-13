@@ -1,30 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Nothing Widgets</string>
-    <string name="hero_badge">Responsive widget set</string>
-    <string name="hero_title">Cleaner widgets, sharper sizing.</string>
-    <string name="hero_body">A home-screen widget pack for Android 12+ with live ringer, steps and compass surfaces. Monochrome, dot-matrix, and sized by the slot rather than by assumption.</string>
+
+    <string name="theme_title">Theme</string>
+    <string name="theme_body">Applies to every widget except the clock, which has its own opacity below. Opacity goes all the way to invisible, which leaves the content floating on your wallpaper.</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dynamic">Wallpaper</string>
+    <string name="theme_opacity_value">%1$d%% opaque</string>
+    <string name="theme_accent_title">Accent</string>
+    <string name="theme_accent_desc">Accent colour</string>
 
     <string name="goal_title">Step goal</string>
-    <string name="goal_body">Drag once and the steps widget immediately starts using the new goal for its dot-matrix progress ring.</string>
     <string name="goal_summary">%1$s steps for today</string>
     <string name="goal_range_low">3,000</string>
     <string name="goal_range_high">20,000</string>
 
     <string name="status_title">Live status</string>
-    <string name="permissions_title">Permissions</string>
-    <string name="pin_title">Pin widgets</string>
-    <string name="pin_body">Every widget now picks its own layout from the slot it lands in, from 1x1 upward. Drop one anywhere and resize freely.</string>
     <string name="footnote_title">Battery note</string>
-    <string name="footnote_body">One lightweight foreground service runs only while a widget actually needs it — steps or compass streaming live sensor data, a lit torch, live sync if you turn it on, or the network speed widget, which cannot measure a rate without it. Speed sampling pauses whenever the screen is off. The clock and calendar tick by themselves and cost nothing. Nothing is pinned, nothing runs.</string>
+    <string name="footnote_body">A background service runs only while something needs it: live sensor data, a lit torch, the speed widget, or a widget you switched live sync on for. Each card says which. Nothing pinned, nothing runs.</string>
 
     <string name="action_refresh">Refresh status</string>
     <string name="action_grant_policy">Grant ringer access</string>
     <string name="action_grant_activity">Grant activity access</string>
     <string name="pin_fallback_message">Open the home screen picker and add the widget manually.</string>
-
-    <string name="permission_policy_body">Notification policy access helps the ringer toggle stay consistent on stricter OEM builds when bouncing between ring and vibrate.</string>
-    <string name="permission_activity_body">Activity Recognition is required for the live step count. If the device has no step sensor, the widget falls back to a clean unavailable state instead of stale text.</string>
 
     <string name="status_ringer_vibrate">Ringer is currently in vibrate mode.</string>
     <string name="status_ringer_ring">Ringer is live at volume %1$d.</string>
@@ -34,28 +33,19 @@
     <string name="status_steps_permission_needed">Steps widget is waiting on Activity Recognition permission.</string>
     <string name="status_steps_waiting">Steps widget is ready and waiting for the first live sample.</string>
     <string name="status_steps_ready">Steps widget is live at %1$s / %2$s today.</string>
-    <string name="status_compass_missing_sensor">Compass widget cannot run because the device is missing the required sensor stack.</string>
-    <string name="status_compass_waiting">Compass widget is ready and waiting for the first heading.</string>
-    <string name="status_compass_ready">Compass widget is live at %1$d degrees, %2$s.</string>
-    <string name="status_widgets_live">Pinned: %1$s.</string>
-    <string name="status_widgets_none">No widgets pinned yet.</string>
-    <string name="status_service_running">Live sensor service should be running right now.</string>
-    <string name="status_service_idle">Live sensor service is idle until a steps or compass widget needs it.</string>
+    <string name="status_service_running">Background service: running.</string>
+    <string name="status_service_idle">Background service: not running.</string>
 
     <string name="widget_ringer_title">Ringer</string>
 
     <!-- Short names for the pin list and the pinned-widget summary. -->
     <string name="widget_ringer_name">Ringer</string>
     <string name="widget_steps_name">Steps</string>
-    <string name="widget_compass_name">Compass</string>
     <string name="widget_clock_name">Clock</string>
     <string name="widget_battery_name">Battery</string>
     <string name="widget_torch_name">Torch</string>
-    <string name="widget_screen_time_name">Screen time</string>
     <string name="widget_speed_name">Network speed</string>
-    <string name="action_pin_format">Pin %1$s widget</string>
     <string name="widget_steps_title">Steps</string>
-    <string name="widget_compass_title">Compass</string>
 
     <string name="ring_label">RING</string>
     <string name="vibrate_label">VIBRATE</string>
@@ -66,34 +56,27 @@
     <string name="widget_steps_sensor_short">NO SENSOR</string>
     <string name="widget_steps_allow_short">ALLOW IN APP</string>
 
-    <string name="widget_compass_degrees">%1$03d°</string>
-    <string name="widget_compass_placeholder">---°</string>
-    <string name="widget_compass_sensor_short">NO SENSOR</string>
-
     <string name="notification_channel_name">Widget live updates</string>
     <string name="notification_channel_description">Keeps step and compass widgets refreshed on the home screen.</string>
     <string name="notification_title">Nothing Widgets live</string>
     <string name="notification_body">Step and compass widgets are staying in sync.</string>
     <!--  RingerWidgetRenderer: silent mode label (Fix 4)  -->
     <string name="silent_label">Silent</string>
-    <!--  CompassWidgetRenderer: calibration pending state (Fix 10)  -->
-    <string name="widget_compass_calibrating">Calibrating…</string>
-    <string name="widget_compass_calibrating_short">—</string>
     <!--  MainActivity: silent ringer status line (Patch 2 Fix 4)  -->
     <string name="status_ringer_silent">Ringer is currently silent.</string>
 
     <!-- Widget picker descriptions -->
     <string name="widget_ringer_description">Ring, vibrate or silent in one tap</string>
     <string name="widget_steps_description">Daily steps against your goal</string>
-    <string name="widget_compass_description">Live heading</string>
     <string name="widget_clock_description">Time and date, no battery cost</string>
-    <string name="widget_battery_description">Charge level on a dot ring</string>
+    <string name="widget_battery_description">Charge as a battery cell</string>
     <string name="widget_torch_description">Flashlight, one tap</string>
-    <string name="widget_screen_time_description">Time on screen against a budget</string>
 
     <string name="widget_speed_description">Live network speed (keeps a service running)</string>
     <string name="widget_speed_down">Down</string>
     <string name="widget_speed_up">Up</string>
+    <string name="widget_speed_down_arrow">\u2193</string>
+    <string name="widget_speed_up_arrow">\u2191</string>
     <string name="widget_speed_unit">per second</string>
     <string name="widget_speed_idle">Idle</string>
     <string name="widget_speed_zero">0</string>
@@ -103,18 +86,7 @@
     <string name="widget_speed_preview_down">1.8 MB</string>
     <string name="widget_speed_preview_up">240 KB</string>
     <!-- Since-boot totals, which is what TrafficStats actually knows. -->
-    <string name="widget_speed_totals">\u2193 %1$s  \u2191 %2$s</string>
-    <string name="widget_screen_time_label">Screen time</string>
-    <string name="widget_screen_time_over">Over budget</string>
-    <string name="widget_screen_time_allow">Allow access</string>
-    <string name="widget_screen_time_locked">--</string>
-    <string name="widget_screen_time_unavailable">n/a</string>
-    <string name="widget_screen_time_unavailable_label">Unavailable</string>
-    <string name="widget_screen_time_hours_minutes">%1$dh %2$dm</string>
-    <string name="widget_screen_time_minutes">%1$dm</string>
-    <string name="widget_screen_time_hours_only">%1$dh</string>
-    <string name="widget_screen_time_of_budget">of %1$s</string>
-    <string name="widget_screen_time_preview_value">2h 14m</string>
+    <string name="widget_speed_total">%1$s total</string>
 
     <string name="widget_torch_on">On</string>
     <string name="widget_torch_off">Off</string>
@@ -135,30 +107,61 @@
     <!-- previewLayout sample values. Overwritten by RemoteViews at runtime. -->
     <string name="widget_steps_preview_value">7,204</string>
     <string name="widget_steps_preview_goal">/ 10,000</string>
-    <string name="widget_compass_preview_degrees">082\u00B0</string>
-    <string name="widget_compass_preview_direction">East</string>
 
     <!-- Live ringer sync -->
-    <string name="live_sync_title">Live sync</string>
-    <string name="live_sync_body">Keeps the ringer, battery, torch and Do Not Disturb widgets correct the moment something changes — the volume keys, the DND tile, plugging in a charger, the Quick Settings torch tile. Android only delivers those changes to a running process, so this keeps the background service alive while one of those widgets is pinned. Off by default; without it those widgets update when you tap them, and the battery every half hour.</string>
-    <string name="action_live_sync_enable">Turn on live sync</string>
-    <string name="action_live_sync_disable">Turn off live sync</string>
-    <string name="status_live_sync_on">Live sync is on. Ringer, battery and torch follow the phone.</string>
-    <string name="status_live_sync_off">Live sync is off. Ringer and torch update on tap, battery every 30 minutes.</string>
 
     <!-- Notifications -->
     <string name="action_grant_notifications">Allow notifications</string>
-    <string name="action_grant_usage">Open usage access settings</string>
-    <string name="permission_usage_body">Screen time needs Usage access, which Android does not ask for with a dialog — you grant it by finding this app in a Settings list. The button opens that page directly.</string>
-    <string name="status_usage_ready">Usage access is granted. Screen time can read today\'s total.</string>
-    <string name="status_usage_needed">Usage access is not granted, so screen time has nothing to show.</string>
 
-    <string name="screen_time_title">Screen time budget</string>
-    <string name="screen_time_body">The screen time widget fills its ring against this and turns red once you pass it.</string>
-    <string name="screen_time_range_low">1h</string>
-    <string name="screen_time_range_high">12h</string>
-
-    <string name="permission_notification_body">Android 13+ hides the background service notification without this. The service still runs; you just cannot see or reach it.</string>
     <string name="status_notifications_ready">Notifications are allowed.</string>
     <string name="status_notifications_needed">Notifications are blocked, so the service runs invisibly.</string>
+    <!-- Clock faces -->
+    <string name="clock_style_system">System</string>
+    <string name="clock_style_segment">Calculator</string>
+    <string name="clock_style_dot">Dot matrix</string>
+    <string name="clock_style_pixel">Pixel</string>
+    <string name="clock_style_led">LED</string>
+    <string name="clock_style_funky">Funky</string>
+    <string name="clock_style_bubble">Bubble</string>
+    <string name="clock_style_mono">Mono</string>
+    <string name="clock_style_flap">Split-flap</string>
+    <string name="clock_face_title">Clock face</string>
+    <string name="clock_face_hint">Applies to the clock widget. System and Split-flap tick by themselves and cost nothing. The seven lettered faces have to be drawn, so picking one adds a once-a-minute redraw while the screen is on.</string>
+    <string name="clock_opacity_title">Clock opacity</string>
+    <string name="clock_color_title">Clock colour</string>
+    <string name="clock_color_theme">Theme</string>
+    <string name="clock_fonts_credit">Faces set in Doto, Silkscreen, DSEG7, Wallpoet, Bungee, Fredoka and Major Mono Display, all under the SIL Open Font License 1.1.</string>
+
+    <!-- App screen: tabs and widget cards -->
+    <string name="tab_widgets">Widgets</string>
+    <string name="tab_look">Look</string>
+    <string name="tab_system">System</string>
+    <string name="card_add">Add</string>
+    <string name="card_settings">Show settings</string>
+    <string name="card_unavailable">Not supported on this phone</string>
+    <string name="card_pinned_one">%1$d on home screen</string>
+    <string name="theme_opacity_title">Card opacity</string>
+    <string name="theme_accent_body">The accent marks live things \u2014 battery fill, ring progress, an active toggle. Red is kept for trouble and is not affected.</string>
+    <string name="settings_speed_body">Needs a background service to measure a rate at all: one sample tells you nothing. Sampling pauses whenever the screen is off.</string>
+    <string name="live_sync_on">On \u2014 keeps a background service running while this widget is on your home screen.</string>
+    <string name="live_sync_off">Off \u2014 updates when you tap it. Turning this on keeps a background service running.</string>
+    <string name="live_sync_off_battery">Off \u2014 updates every 30 minutes. Turning this on keeps a background service running.</string>
+    <string name="action_sync_on">Turn on live sync</string>
+    <string name="action_sync_off">Turn off live sync</string>
+
+    <!-- Timer -->
+    <string name="widget_timer_name">Timer</string>
+    <string name="widget_timer_description">Countdown, ticks by itself</string>
+    <string name="timer_idle_short">\u2013\u2013:\u2013\u2013</string>
+    <string name="timer_label_running">Counting down</string>
+    <string name="timer_label_idle">Tap to start 5 min</string>
+    <string name="timer_minutes_format">%1$dm</string>
+    <string name="timer_add_format">+%1$dm</string>
+    <string name="timer_cancel">Stop</string>
+    <string name="timer_channel_name">Timer</string>
+    <string name="timer_done_title">Timer finished</string>
+    <string name="timer_done_body">The countdown you set has run out.</string>
+
+    <!-- World clock -->
+
 </resources>

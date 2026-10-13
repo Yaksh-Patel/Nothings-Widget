@@ -24,18 +24,73 @@ sparse. Built for Android 12+.
 
 | Widget | What it does |
 |---|---|
-| **Clock** | Time and date across four faces. Hour at full weight, minute at 60 % — hierarchy by opacity, not size. |
-| **Battery** | Charge on the shared dot ring. Three states: charging, plugged-but-idle, on battery — and red only when the level is genuinely low. |
+| **Clock** | Time and date across four sizes and **nine faces** — system, split-flap, 7-segment calculator, dot matrix, pixel, LED, funky, bubble and mono. Hour at full weight, minute at 60 % — hierarchy by opacity, not size. |
+| **Battery** | Charge drawn as an actual battery cell — rounded body, terminal, fill that tracks the level, a bolt while charging. At 1×1 it is the cell with the percentage inside it. Three states: charging, plugged-but-idle, on battery — and red only when the level is genuinely low. |
 | **Torch** | Flashlight toggle. Inverts to a filled orb when on, rather than turning red. Holds the service while lit, because Android puts the torch out when the process that lit it dies. |
-| **Screen time** | Foreground time today against a budget you set. Fills as you spend it; red past the line. |
-| **Network speed** | Live throughput. The one widget that needs a running service — and pauses when the screen is off. |
+| **Network speed** | Live throughput in both directions at every size, with each since-boot total under the rate it belongs to. The one widget that needs a running service — and pauses when the screen is off. |
 | **Ringer** | One-tap cycle through ring / vibrate / silent, with the current mode drawn as a live orb. Turns red on silent. |
-| **Steps** | Daily step count against a goal you set in-app, rendered as a dot-matrix progress ring. |
-| **Compass** | Live heading with a drawn dial and needle. |
+| **Steps** | Daily step count against a goal you set in-app, drawn as a dot-matrix figure standing at the point along a dotted trail that the day's steps have reached. |
+| **Timer** | Countdown with presets. `Chronometer` ticks it inside the launcher, so a running timer costs nothing; only its expiry is an alarm. |
 
 Each widget ships **several layouts** and hands the whole set to the OS as a responsive
 `RemoteViews` map, so Android picks the right one per slot and re-picks on resize — no
 cell arithmetic, no fixed 2×2 assumption.
+
+### The app screen
+
+Three tabs over one scroll view — Widgets, Look, System — and no dependency to provide them;
+visibility swapping is enough for three panes.
+
+**Widgets** is a card per catalogue entry, and each widget's own settings live inside its
+card: the clock face, opacity and colour under Clock, the step goal under Steps, the
+screen-time budget under Screen time, live sync under the widget it applies to. It used to
+be one column of unrelated panels, so changing the step goal meant scrolling past the theme,
+the permissions and the pin list. Cards are built from
+[`WidgetRenderCoordinator.catalog`](app/src/main/java/com/yaksh/nothingwidgets/widget/WidgetRenderCoordinator.kt),
+so a new widget still needs no change to this screen — the renderer declares its own
+description and settings layout and the card appears.
+
+The screen follows the system light/dark setting. The widget palette deliberately does not:
+`values-night/` overrides only the `app_*` colours, so a widget set to Light stays light on
+a phone in dark mode.
+
+### Theming
+
+One panel in the app repaints every widget at once: dark, light or wallpaper (Material You,
+straight off the framework's `system_neutral*` / `system_accent*` resources — no library),
+a card opacity slider that runs all the way to invisible so the content floats on the
+wallpaper, and an accent swatch. It works through
+`RemoteViews.setColorStateList(id, "setBackgroundTintList", …)`, which is why every card,
+orb and dial drawable in `res/drawable` is a plain untinted shape.
+
+Two colours, not one. **Accent** is the live colour — battery fill, ring progress, the
+pedometer's trail, a lit torch, a moving byte count — and it is the swatch you pick.
+**Urgent** is a fixed Nothing red for trouble only: a flat battery, a blown screen-time
+budget, a silenced ringer. Keeping them separate is what stops a green accent from
+rendering "your battery is nearly dead" in green. The accent defaults to mono, so the stock
+set stays monochrome.
+
+The clock keeps its own opacity slider, since it is the widget most often wanted floating
+on the wallpaper while the rest stay solid cards.
+
+### Why the clock has two kinds of face
+
+`TextView` resolves an `android:fontFamily` that points at a font *resource* only when
+`!context.isRestricted() && context.canLoadUnsafeResources()` — and the context a widget
+host inflates with fails that check. The attribute is dropped without a word and Roboto
+comes back, which is exactly what happened on the first attempt at this feature.
+
+So the system and split-flap faces stay ordinary `TextClock` layouts: they re-format
+themselves inside the host process and cost nothing to run. The seven faces that carry
+their own typeface are drawn into a bitmap and pushed once a minute by an `RTC` (never
+`RTC_WAKEUP`) alarm, which fires only while the device is already awake — the only time a
+home-screen widget can be looked at. Picking one of those is an explicit, disclosed trade,
+and the default is the free one.
+
+The fonts are subset to the glyphs a clock draws: **84 KB for all seven**, against 880 KB
+for the full families. They are also stored uncompressed (`noCompress += "ttf"`), because
+`Typeface` memory-maps a font out of the APK and silently falls back to the system face
+when it cannot. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ## How it's built
 
@@ -51,7 +106,7 @@ widget/
 ├── TorchWidgetProvider           │
 ├── ScreenTimeWidgetProvider      │
 ├── SpeedWidgetProvider           │
-├── CompassWidgetProvider         ├─ one provider per widget type
+├── TimerWidgetProvider           ├─ one provider per widget type
 ├── StepsWidgetProvider           │
 ├── RingerToggleWidgetProvider    ┘
 ├── WidgetRenderCoordinator       the widget catalog; decides what needs redrawing
@@ -65,14 +120,14 @@ widget/
     ├── TorchWidgetRenderer       │
             ├── ScreenTimeWidgetRenderer  │
             ├── SpeedWidgetRenderer       │
-        ├── CompassWidgetRenderer     ├─ one renderer per widget type
+        ├── TimerWidgetRenderer       ├─ one renderer per widget type
     ├── StepsWidgetRenderer       │
     ├── RingerWidgetRenderer      ┘
-    └── WidgetArtFactory          canvas drawing (dot rings, dials, needles)
+    └── WidgetArtFactory          canvas drawing (dot rings, battery cell, pedometer)
 
 service/WidgetSensorService       foreground service for live sensor data
 data/WidgetPrefs                  SharedPreferences-backed settings
-util/                             CompassMath, AudioController, BatteryReader, TorchController,
+util/                             AudioController, BatteryReader, TorchController, TimerController,
                                   ScreenTimeReader, NetworkSpeedSampler, Haptics
 ```
 
@@ -144,3 +199,6 @@ another surface is a small, contained change rather than a refactor. See
 ## License
 
 Personal project, no license granted. Read it, learn from it, ask before reusing.
+
+The seven bundled clock typefaces are third-party and stay under their own SIL Open Font
+License 1.1 — see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

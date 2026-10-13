@@ -11,19 +11,15 @@ data class StepSnapshot(
     val updatedAt: Long
 )
 
-data class CompassSnapshot(
-    val degrees: Int,
-    val cardinal: String,
-    val updatedAt: Long
-)
+
 
 object WidgetPrefs {
 
     private const val PREFS_NAME = "nothing_widgets"
     private const val KEY_LAST_RING_VOLUME = "last_ring_volume"
     private const val KEY_LIVE_SYNC = "live_sync"
+    private const val KEY_LIVE_SYNC_MIGRATED = "live_sync_migrated"
     private const val KEY_TORCH_ON = "torch_on"
-    private const val KEY_SCREEN_TIME_BUDGET = "screen_time_budget_minutes"
     private const val KEY_SPEED_DOWN = "speed_down"
     private const val KEY_SPEED_UP = "speed_up"
     private const val KEY_SPEED_TOTAL_RX = "speed_total_rx"
@@ -34,12 +30,94 @@ object WidgetPrefs {
     private const val KEY_STEP_TODAY = "step_today"
     private const val KEY_STEP_UPDATED_AT = "step_updated_at"
     private const val KEY_STEP_GOAL = "step_goal"
-    private const val KEY_COMPASS_DEGREES = "compass_degrees"
-    private const val KEY_COMPASS_CARDINAL = "compass_cardinal"
-    private const val KEY_COMPASS_UPDATED_AT = "compass_updated_at"
+    private const val KEY_THEME_STYLE = "theme_style"
+    private const val KEY_THEME_OPACITY = "theme_opacity"
+    private const val KEY_THEME_ACCENT = "theme_accent"
+    private const val KEY_CLOCK_STYLE = "clock_style"
+    private const val KEY_CLOCK_COLOR = "clock_color"
+    private const val KEY_CLOCK_OPACITY = "clock_opacity"
+    private const val KEY_TIMER_END_AT = "timer_end_at"
 
     const val DEFAULT_STEP_GOAL = 10_000
-    const val DEFAULT_SCREEN_TIME_BUDGET_MINUTES = 4 * 60
+    const val DEFAULT_THEME_OPACITY = 100
+
+    /** Sentinel for "the clock takes its colour from the theme like everything else". */
+    const val CLOCK_COLOR_THEME = 0
+
+    fun readThemeStyle(context: Context): ThemeStyle =
+        ThemeStyle.from(prefs(context).getString(KEY_THEME_STYLE, null))
+
+    fun writeThemeStyle(context: Context, style: ThemeStyle) {
+        prefs(context).edit().putString(KEY_THEME_STYLE, style.name).apply()
+    }
+
+    /** Card opacity, 0 (invisible card, content floating on the wallpaper) to 100. */
+    fun readThemeOpacity(context: Context): Int =
+        prefs(context).getInt(KEY_THEME_OPACITY, DEFAULT_THEME_OPACITY)
+
+    fun writeThemeOpacity(context: Context, percent: Int) {
+        prefs(context).edit().putInt(KEY_THEME_OPACITY, percent.coerceIn(0, 100)).apply()
+    }
+
+    fun readThemeAccent(context: Context): Int =
+        prefs(context).getInt(KEY_THEME_ACCENT, WidgetThemes.ACCENTS.first())
+
+    fun writeThemeAccent(context: Context, color: Int) {
+        prefs(context).edit().putInt(KEY_THEME_ACCENT, color).apply()
+    }
+
+    fun readClockStyle(context: Context): ClockStyle =
+        ClockStyle.from(prefs(context).getString(KEY_CLOCK_STYLE, null))
+
+    fun writeClockStyle(context: Context, style: ClockStyle) {
+        prefs(context).edit().putString(KEY_CLOCK_STYLE, style.name).apply()
+    }
+
+    /**
+     * Digit colour for the clock, or [CLOCK_COLOR_THEME] to follow the theme.
+     *
+     * Held apart from the theme accent because the accent means "this is active or urgent"
+     * on every other widget — a clock is never urgent, and tying the two would repaint the
+     * torch and ringer orbs every time someone recoloured their clock.
+     */
+    /**
+     * Card opacity for the clock alone, 0 to 100.
+     *
+     * Separate from the global slider because the clock is the widget people most often
+     * want floating straight on the wallpaper while the rest stay solid cards.
+     */
+    fun readClockOpacity(context: Context): Int =
+        prefs(context).getInt(KEY_CLOCK_OPACITY, DEFAULT_THEME_OPACITY)
+
+    fun writeClockOpacity(context: Context, percent: Int) {
+        prefs(context).edit().putInt(KEY_CLOCK_OPACITY, percent.coerceIn(0, 100)).apply()
+    }
+
+    fun readClockColor(context: Context): Int =
+        prefs(context).getInt(KEY_CLOCK_COLOR, CLOCK_COLOR_THEME)
+
+    fun writeClockColor(context: Context, color: Int) {
+        prefs(context).edit().putInt(KEY_CLOCK_COLOR, color).apply()
+    }
+
+    /**
+     * Wall-clock time the running timer ends, or 0 when idle.
+     *
+     * Wall clock rather than `elapsedRealtime` on purpose: the latter resets on reboot, so
+     * a five-minute timer would come back from a restart with five minutes still to go.
+     */
+    fun readTimerEndAt(context: Context): Long =
+        prefs(context).getLong(KEY_TIMER_END_AT, 0L)
+
+    fun writeTimerEndAt(context: Context, endAt: Long) {
+        prefs(context).edit().putLong(KEY_TIMER_END_AT, endAt).apply()
+    }
+
+
+
+
+
+
 
     fun readLastRingVolume(context: Context, fallback: Int): Int {
         return prefs(context).getInt(KEY_LAST_RING_VOLUME, fallback)
@@ -50,20 +128,56 @@ object WidgetPrefs {
     }
 
     /**
-     * Whether the ringer, battery and torch widgets stay in sync with changes made outside
-     * them (hardware volume keys, Do Not Disturb, plugging in a charger, the Quick Settings
-     * torch tile).
-     *
-     * Off by default. Turning it on keeps the foreground service alive for as long as one
-     * of those widgets is pinned, because every broadcast carrying those changes is
-     * implicit and therefore undeliverable to a manifest receiver on API 26+.
+     * A widget whose displayed state can be changed from outside the widget itself, and
+     * which therefore has something to gain from a resident process.
      */
-    fun isLiveSyncEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_LIVE_SYNC, false)
-
-    fun setLiveSyncEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_LIVE_SYNC, enabled).apply()
+    enum class LiveSyncTarget(internal val key: String) {
+        RINGER("live_sync_ringer"),
+        BATTERY("live_sync_battery"),
+        TORCH("live_sync_torch")
     }
+
+    /**
+     * Whether [target] stays in sync with changes made outside its widget — the hardware
+     * volume keys, plugging in a charger, the Quick Settings torch tile.
+     *
+     * Off by default, and now switched per widget rather than all at once. A single global
+     * toggle meant that wanting the ringer to follow the volume keys also signed you up for
+     * battery and torch listeners you had not asked for, and made the answer to "why is
+     * this app resident?" harder than it needed to be.
+     *
+     * Turning any of these on keeps the foreground service alive while that widget is
+     * pinned, because every broadcast carrying those changes is implicit and therefore
+     * undeliverable to a manifest receiver on API 26+.
+     */
+    fun isLiveSyncEnabled(context: Context, target: LiveSyncTarget): Boolean {
+        migrateLiveSync(context)
+        return prefs(context).getBoolean(target.key, false)
+    }
+
+    fun setLiveSyncEnabled(context: Context, target: LiveSyncTarget, enabled: Boolean) {
+        migrateLiveSync(context)
+        prefs(context).edit().putBoolean(target.key, enabled).apply()
+    }
+
+    /** True if any widget is asking for live sync at all. */
+    fun anyLiveSyncEnabled(context: Context): Boolean =
+        LiveSyncTarget.entries.any { isLiveSyncEnabled(context, it) }
+
+    /**
+     * Carries the old single switch across to the three. Runs once; without the guard,
+     * turning one target off would be undone on the next read.
+     */
+    private fun migrateLiveSync(context: Context) {
+        val preferences = prefs(context)
+        if (preferences.getBoolean(KEY_LIVE_SYNC_MIGRATED, false)) return
+        val wasOn = preferences.getBoolean(KEY_LIVE_SYNC, false)
+        preferences.edit().apply {
+            LiveSyncTarget.entries.forEach { putBoolean(it.key, wasOn) }
+            putBoolean(KEY_LIVE_SYNC_MIGRATED, true)
+        }.apply()
+    }
+
 
     /**
      * Last known torch state. Cached because rendering is synchronous and reading the real
@@ -76,16 +190,6 @@ object WidgetPrefs {
         prefs(context).edit().putBoolean(KEY_TORCH_ON, isOn).apply()
     }
 
-    /**
-     * Daily screen-time budget, in minutes. Screen time has no natural denominator the way
-     * a battery does, so the ring is drawn against a target the user picks.
-     */
-    fun readScreenTimeBudgetMinutes(context: Context): Int =
-        prefs(context).getInt(KEY_SCREEN_TIME_BUDGET, DEFAULT_SCREEN_TIME_BUDGET_MINUTES)
-
-    fun writeScreenTimeBudgetMinutes(context: Context, minutes: Int) {
-        prefs(context).edit().putInt(KEY_SCREEN_TIME_BUDGET, minutes).apply()
-    }
 
     /** Latest sampled throughput. Written only by the sampler, read only by the renderer. */
     fun currentSpeed(context: Context): NetworkSpeed {
@@ -177,25 +281,7 @@ object WidgetPrefs {
         prefs(context).edit().putInt(KEY_STEP_GOAL, goalSteps).apply()
     }
 
-    fun recordCompass(context: Context, degrees: Int, cardinal: String): CompassSnapshot {
-        val now = System.currentTimeMillis()
-        prefs(context).edit()
-            .putInt(KEY_COMPASS_DEGREES, degrees)
-            .putString(KEY_COMPASS_CARDINAL, cardinal)
-            .putLong(KEY_COMPASS_UPDATED_AT, now)
-            .apply()
 
-        return CompassSnapshot(degrees = degrees, cardinal = cardinal, updatedAt = now)
-    }
-
-    fun currentCompass(context: Context): CompassSnapshot {
-        val preferences = prefs(context)
-        return CompassSnapshot(
-            degrees = preferences.getInt(KEY_COMPASS_DEGREES, 0),
-            cardinal = preferences.getString(KEY_COMPASS_CARDINAL, "N") ?: "N",
-            updatedAt = preferences.getLong(KEY_COMPASS_UPDATED_AT, 0L)
-        )
-    }
 
     private fun ensureStepWindow(context: Context) {
         val preferences = prefs(context)

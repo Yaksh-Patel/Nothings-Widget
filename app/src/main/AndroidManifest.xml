@@ -14,20 +14,8 @@
     <uses-feature
         android:name="android.hardware.sensor.magnetic_field"
         android:required="false" />
-    <uses-feature
-        android:name="android.hardware.sensor.compass"
-        android:required="false" />
 
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
-    <!-- Weather. Coarse only: the forecast is the same across tens of kilometres. -->
-    <!--
-        Screen time. This is a special-access appop, not a runtime permission: declaring it
-        only makes the app appear in Settings > Special app access > Usage access, where the
-        user grants it by hand. The signature-level protection is why lint needs silencing.
-    -->
-    <uses-permission
-        android:name="android.permission.PACKAGE_USAGE_STATS"
-        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -37,6 +25,22 @@
         why a sensor service is alive or to reach the app from it.
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+        Exact alarms, for the timer's expiry only.
+
+        A countdown that fires "some time around" the deadline is not a countdown, so this
+        is the one place in the app that needs an exact alarm. USE_EXACT_ALARM is the
+        install-granted permission the platform provides for alarm-and-timer features from
+        API 33; on 31-32 it does not exist and SCHEDULE_EXACT_ALARM is granted at install
+        instead, so the pair covers the whole minSdk range with no prompt.
+
+        The scheduling call still handles refusal: TimerController falls back to an inexact
+        alarm rather than letting a SecurityException take the process down.
+    -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -53,9 +57,9 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@drawable/ic_app_icon"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@drawable/ic_app_icon"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.NothingWidgets"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -107,17 +111,6 @@
         </receiver>
 
 
-        <receiver
-            android:name=".widget.ScreenTimeWidgetProvider"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/screen_time_widget_info" />
-        </receiver>
-
 
 
         <receiver
@@ -165,14 +158,14 @@
         </receiver>
 
         <receiver
-            android:name=".widget.CompassWidgetProvider"
+            android:name=".widget.TimerWidgetProvider"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/compass_widget_info" />
+                android:resource="@xml/timer_widget_info" />
         </receiver>
 
         <!--

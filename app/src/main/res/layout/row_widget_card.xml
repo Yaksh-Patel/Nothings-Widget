@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    One widget, with its own settings folded inside it.
+
+    The screen used to be a single column of unrelated panels — theme, step goal, screen-time
+    budget, permissions — so finding "how do I change the step goal" meant scrolling past
+    everything else. Here each widget owns its settings, and the card is the only place you
+    have to look.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/space_sm"
+    android:background="@drawable/bg_panel"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/cardHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/space_md">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/cardTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="@color/app_text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/cardSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/app_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/cardAdd"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:background="@drawable/bg_pill"
+            android:minHeight="36dp"
+            android:paddingHorizontal="@dimen/space_md"
+            android:paddingVertical="8dp"
+            android:text="@string/card_add"
+            android:textColor="@color/app_on_fill"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- Only shown for widgets that have settings; rotated 180° when expanded. -->
+        <ImageView
+            android:id="@+id/cardChevron"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="@dimen/space_sm"
+            android:contentDescription="@string/card_settings"
+            android:src="@drawable/ic_chevron_down" />
+    </LinearLayout>
+
+    <!-- Filled at runtime from the renderer's settingsLayout, and gone until expanded. -->
+    <LinearLayout
+        android:id="@+id/cardSettings"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_md"
+        android:paddingBottom="@dimen/space_md"
+        android:visibility="gone" />
+</LinearLayout>

@@ -50,13 +50,22 @@ class SystemStateObserver private constructor() : BroadcastReceiver() {
         /** Not public API, but broadcast on every device and stable since API 1. */
         private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
 
-        /** Registers the observer against [context]; caller owns unregistering it. */
-        fun register(context: Context): BroadcastReceiver {
+        /**
+         * Registers the observer against [context]; caller owns unregistering it.
+         *
+         * The two halves are asked for separately, because they are separate opt-ins now.
+         * Registering ACTION_BATTERY_CHANGED for someone who only wanted the ringer to
+         * follow the volume keys means waking this process on every temperature and voltage
+         * tick for a widget that was never asked to be live.
+         */
+        fun register(context: Context, ringer: Boolean, battery: Boolean): BroadcastReceiver {
             val receiver = SystemStateObserver()
             val filter = IntentFilter().apply {
-                addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
-                addAction(VOLUME_CHANGED_ACTION)
-                addAction(Intent.ACTION_BATTERY_CHANGED)
+                if (ringer) {
+                    addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
+                    addAction(VOLUME_CHANGED_ACTION)
+                }
+                if (battery) addAction(Intent.ACTION_BATTERY_CHANGED)
             }
             // RECEIVER_NOT_EXPORTED landed in API 33; minSdk here is 31. These are all
             // protected system broadcasts, so the un-flagged overload is equivalent on 31-32.
