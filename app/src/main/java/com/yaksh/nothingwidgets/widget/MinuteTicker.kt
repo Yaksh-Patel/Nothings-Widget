@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 
 /**
@@ -25,21 +26,40 @@ import com.yaksh.nothingwidgets.data.WidgetPrefs
  *
  * While the screen is off the alarm is deferred by Doze and the faces go stale, which
  * nobody can see; the next tick, widget update or app launch corrects it.
+ *
+ * Callers of [sync]: the clock provider's own lifecycle (so pinning a clock arms it and
+ * removing the last one cancels it), the face picker, the timer, and [SystemEventReceiver]
+ * for the events that drop or invalidate an alarm — reboot, package replace, a clock or
+ * timezone change.
  */
 object MinuteTicker {
 
     const val ACTION_MINUTE_TICK = "com.yaksh.nothingwidgets.action.MINUTE_TICK"
 
+    private const val TAG = "MinuteTicker"
     private const val REQUEST_CODE = 910
     private const val WINDOW_MS = 5_000L
     private const val MINUTE_MS = 60_000L
 
-    /** Repaints whatever asked for the tick, then arms the next one. */
+    /**
+     * Repaints whatever asked for the tick, then arms the next one.
+     *
+     * The alarm is a chain — each tick schedules the next — so a redraw that throws must
+     * not take the re-arm with it. It used to: one bad frame and the clock froze until
+     * something unrelated happened to call [sync]. The failure is logged rather than
+     * rethrown because a missed cosmetic redraw is not worth killing the process over;
+     * the next minute tries again.
+     */
     fun onTick(context: Context) {
-        if (needsClock(context)) {
-            WidgetRenderCoordinator.updateProvider(context, ClockWidgetProvider::class.java)
+        try {
+            if (needsClock(context)) {
+                WidgetRenderCoordinator.updateProvider(context, ClockWidgetProvider::class.java)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Minute redraw failed; re-arming anyway", e)
+        } finally {
+            sync(context)
         }
-        sync(context)
     }
 
     /**

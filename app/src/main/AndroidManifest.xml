@@ -8,17 +8,17 @@
     <uses-feature
         android:name="android.hardware.sensor.stepcounter"
         android:required="false" />
-    <uses-feature
-        android:name="android.hardware.sensor.accelerometer"
-        android:required="false" />
-    <uses-feature
-        android:name="android.hardware.sensor.magnetic_field"
-        android:required="false" />
 
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!--
+        The ringer's silent step needs Do Not Disturb access. The grant itself is a Settings
+        toggle, not a runtime prompt, but an app that does not declare this never appears in
+        that list — so there would be nothing for the user to switch on.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!--
         Without this the foreground-service notification is suppressed on Android 13+.
         The service still runs, but invisibly, with no way for the user to understand
@@ -73,8 +73,8 @@
             inflated. The step prefs are excluded from backup in res/xml/backup_rules.xml
             and res/xml/data_extraction_rules.xml (see those files).
 
-            Ring volume and compass prefs are safe to restore — they are user preferences,
-            not hardware-derived state.
+            Ring volume, theme and clock prefs are user preferences rather than
+            hardware-derived state, but they share that file, so they are not backed up either.
         -->
 
         <activity
@@ -183,6 +183,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.DATE_CHANGED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
@@ -193,7 +194,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Live widget sensor updates for steps and compass widgets" />
+                android:value="Keeps home-screen widgets live: step counting, network speed sampling, holding the torch on, and optional live sync of ringer, battery and torch state" />
         </service>
 
     </application>

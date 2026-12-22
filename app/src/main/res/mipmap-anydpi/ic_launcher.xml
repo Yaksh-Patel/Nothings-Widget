@@ -4,7 +4,7 @@
     animates icons had nothing to work with and it could not be themed at all.
 
     The mark is the dot ring the widgets are built from, with the head dot in the Nothing
-    red — the same device the screen-time and compass faces use for the live end of a ring.
+    red — the accent the widgets use for whatever is live or urgent.
 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />

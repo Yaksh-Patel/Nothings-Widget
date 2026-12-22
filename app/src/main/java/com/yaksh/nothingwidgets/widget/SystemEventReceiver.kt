@@ -8,30 +8,31 @@ import com.yaksh.nothingwidgets.util.TimerController
 import kotlin.concurrent.thread
 
 /**
- * PATCH 2 FIX (arch + correctness):
+ * Re-syncs everything that a system event can invalidate.
  *
- * 1. `rollStepsToToday()` now uses `commit()` (synchronous write — see Patch 1 WidgetPrefs fix).
- *    `BroadcastReceiver.onReceive()` runs on the main thread, and `commit()` does a disk write.
- *    Doing a blocking disk write on the main thread risks ANR if the I/O is slow.
+ * - **Steps.** DATE_CHANGED, TIME_SET, TIMEZONE_CHANGED and BOOT_COMPLETED each *might*
+ *   mean a new calendar day, so each asks for a rollover — and [WidgetPrefs.rollStepsToToday]
+ *   rolls only if the stored day really differs. It used to roll unconditionally, which
+ *   zeroed today's steps on every reboot and timezone change. The roll uses `commit()`, so
+ *   it runs on a background thread under `goAsync()` rather than blocking the main thread.
+ * - **The minute tick.** An alarm does not survive a reboot or a package replace, and a
+ *   clock or timezone change leaves the next tick aimed at a minute boundary that no longer
+ *   is one. Re-arming from here fixes both; the redraw below corrects the face at once.
+ * - **MY_PACKAGE_REPLACED** is not a day boundary, so it skips the roll and only re-syncs.
  *
- *    Fix: use `goAsync()` to extend the receiver's deadline, do the commit on a background
- *    thread, then finish the PendingResult when done. The system allows ~10 s before killing
- *    the process; the commit should complete in <50 ms in practice.
- *
- * 2. `ACTION_MY_PACKAGE_REPLACED` fires after an OTA update of this app. Rolling steps on
- *    replace is harmless (baseline was already persisted), but it should not be treated the
- *    same as a date change — it's a service restart event, not a new calendar day. We now
- *    separate the two concerns: step rollover only on actual day/boot events; service sync
- *    on all events.
+ * TIME_SET and TIMEZONE_CHANGED are on the implicit-broadcast exemption list, so the
+ * manifest receiver still gets them on API 26+.
  */
 class SystemEventReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_DATE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_BOOT_COMPLETED -> {
-                // Use goAsync() so commit() (blocking write) doesn't run on the main thread.
+                // A no-op unless the stored day differs from today. goAsync() so the
+                // commit() (a blocking write) doesn't run on the main thread.
                 val pendingResult = goAsync()
                 thread(name = "StepRollThread") {
                     try {
@@ -50,8 +51,9 @@ class SystemEventReceiver : BroadcastReceiver() {
 
         WidgetRenderCoordinator.updateAll(context)
         SensorServiceController.sync(context)
-        // A minute alarm does not survive a reboot or a package replace, so the drawn clock
-        // faces would freeze on whatever they last showed until something else pushed them.
+        // A minute alarm does not survive a reboot or a package replace, and after a clock
+        // or timezone change it is aimed at the wrong boundary. Without this the drawn faces
+        // would freeze, or tick off the minute, until something else pushed them.
         MinuteTicker.sync(context)
         // Pending alarms do not survive a reboot or a package replace, so a running timer
         // would count down to zero on screen and then simply sit there.

@@ -1,6 +1,7 @@
 package com.yaksh.nothingwidgets.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.yaksh.nothingwidgets.util.NetworkSpeed
 import java.time.LocalDate
 
@@ -37,6 +38,13 @@ object WidgetPrefs {
     private const val KEY_CLOCK_COLOR = "clock_color"
     private const val KEY_CLOCK_OPACITY = "clock_opacity"
     private const val KEY_TIMER_END_AT = "timer_end_at"
+
+    /**
+     * Serialises the step window's read-modify-write. Samples arrive on the sensor thread,
+     * rollovers on a receiver thread or a render, and each reads three values then writes
+     * them back — interleaved, a rollover could write yesterday's total over a fresh sample.
+     */
+    private val stepLock = Any()
 
     const val DEFAULT_STEP_GOAL = 10_000
     const val DEFAULT_THEME_OPACITY = 100
@@ -212,51 +220,70 @@ object WidgetPrefs {
     }
 
     /**
-     * Called on ACTION_DATE_CHANGED to roll the daily step window forward.
+     * Rolls the daily step window forward, but only if the stored day is not today.
+     *
+     * It used to roll unconditionally, and its callers include BOOT_COMPLETED and
+     * TIMEZONE_CHANGED — neither of which is a new day. A reboot or a timezone change
+     * therefore zeroed today's steps. The arithmetic is in [StepMath], which keys the
+     * rollover on the day actually differing.
      *
      * Uses [android.content.SharedPreferences.Editor.commit] deliberately: with `apply`
-     * the async write could race [currentSteps] → [ensureStepWindow], which would see the
-     * old day key, roll over a second time with `lastTotal == 0`, and permanently zero the
-     * baseline. commit() is synchronous, so callers must not invoke this from the main
-     * thread — [com.yaksh.nothingwidgets.widget.SystemEventReceiver] moves it to a
-     * background thread under goAsync().
+     * the async write could race [currentSteps] → [ensureStepWindow]. commit() is
+     * synchronous, so callers must not invoke this from the main thread —
+     * [com.yaksh.nothingwidgets.widget.SystemEventReceiver] moves it to a background
+     * thread under goAsync(). [StepMath.rollover] reads only the stored total, which it
+     * never writes, so two callers racing through here compute the same window.
      */
     fun rollStepsToToday(context: Context) {
-        val preferences = prefs(context)
-        // Read the last known hardware total BEFORE writing anything.
-        val lastTotal = preferences.getInt(KEY_STEP_TOTAL, 0)
-        preferences.edit()
-            .putString(KEY_STEP_DAY, todayKey())
-            .putInt(KEY_STEP_BASELINE, lastTotal)
-            .putInt(KEY_STEP_TODAY, 0)
-            .commit()
+        synchronized(stepLock) {
+            val preferences = prefs(context)
+            val storedDay = storedStepDay(preferences)
+            val today = todayKey()
+            if (!StepMath.needsRollover(storedDay, today)) return
+
+            val window = StepMath.rollover(
+                storedDay = storedDay,
+                today = today,
+                storedBase = preferences.getInt(KEY_STEP_BASELINE, 0),
+                storedToday = preferences.getInt(KEY_STEP_TODAY, 0),
+                storedTotal = preferences.getInt(KEY_STEP_TOTAL, 0)
+            )
+            preferences.edit()
+                .putString(KEY_STEP_DAY, today)
+                .putInt(KEY_STEP_BASELINE, window.base)
+                .putInt(KEY_STEP_TODAY, window.todaySteps)
+                .commit()
+        }
     }
 
-    fun recordStepSample(context: Context, totalSteps: Int): StepSnapshot {
+    /**
+     * Folds a hardware reading into today's count. A counter that went backwards (a reboot)
+     * keeps the steps already counted today; see [StepMath.reconcile].
+     */
+    fun recordStepSample(context: Context, totalSteps: Int): StepSnapshot = synchronized(stepLock) {
         val preferences = prefs(context)
-        val storedDay = preferences.getString(KEY_STEP_DAY, null)
         val today = todayKey()
-        val previousBase = preferences.getInt(KEY_STEP_BASELINE, totalSteps)
-        val base = when {
-            storedDay == null -> totalSteps
-            storedDay != today -> totalSteps
-            totalSteps < previousBase -> totalSteps
-            else -> previousBase
-        }
-        val todaySteps = (totalSteps - base).coerceAtLeast(0)
+        val window = StepMath.reconcile(
+            storedDay = storedStepDay(preferences),
+            today = today,
+            storedBase = preferences.getInt(KEY_STEP_BASELINE, totalSteps),
+            storedToday = preferences.getInt(KEY_STEP_TODAY, 0),
+            storedTotal = preferences.getInt(KEY_STEP_TOTAL, totalSteps),
+            newTotal = totalSteps
+        )
         val now = System.currentTimeMillis()
 
         preferences.edit()
             .putString(KEY_STEP_DAY, today)
-            .putInt(KEY_STEP_BASELINE, base)
+            .putInt(KEY_STEP_BASELINE, window.base)
             .putInt(KEY_STEP_TOTAL, totalSteps)
-            .putInt(KEY_STEP_TODAY, todaySteps)
+            .putInt(KEY_STEP_TODAY, window.todaySteps)
             .putLong(KEY_STEP_UPDATED_AT, now)
             .apply()
 
-        return StepSnapshot(
+        StepSnapshot(
             totalSteps = totalSteps,
-            todaySteps = todaySteps,
+            todaySteps = window.todaySteps,
             goalSteps = preferences.getInt(KEY_STEP_GOAL, DEFAULT_STEP_GOAL),
             updatedAt = now
         )
@@ -283,12 +310,26 @@ object WidgetPrefs {
 
 
 
+    /**
+     * Resets a stale day on read, so the widget shows zero after midnight even when no
+     * sample has arrived yet (no Steps service running, or nobody has walked). Checked here
+     * first so the common case — same day — does no disk write on the render path.
+     */
     private fun ensureStepWindow(context: Context) {
-        val preferences = prefs(context)
-        if (preferences.getString(KEY_STEP_DAY, todayKey()) != todayKey()) {
+        if (StepMath.needsRollover(storedStepDay(prefs(context)), todayKey())) {
             rollStepsToToday(context)
         }
     }
+
+    /**
+     * The stored day, or null if there is no stored total to go with it.
+     *
+     * The old unconditional rollover could write a day and a zero base before any sample
+     * had ever been taken. The first real sample then saw "same day, base 0" and counted
+     * every step since boot as today's. A day with no total is treated as no history.
+     */
+    private fun storedStepDay(preferences: SharedPreferences): String? =
+        if (preferences.contains(KEY_STEP_TOTAL)) preferences.getString(KEY_STEP_DAY, null) else null
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

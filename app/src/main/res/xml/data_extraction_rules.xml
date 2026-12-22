@@ -5,8 +5,7 @@
     Excludes step-counter prefs that are derived from hardware state and will be
     wrong on a different device (different physical step counter total).
 
-    Ring volume and compass prefs are safe to back up — they represent user
-    preferences, not hardware-derived baselines.
+    Ring volume, theme and clock prefs share that file, so they are excluded with it.
 -->
 <data-extraction-rules>
     <cloud-backup>

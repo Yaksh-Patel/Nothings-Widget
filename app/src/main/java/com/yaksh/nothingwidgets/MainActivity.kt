@@ -121,6 +121,8 @@ class MainActivity : Activity() {
         super.onResume()
         SensorServiceController.sync(this)
         WidgetRenderCoordinator.updateAll(this)
+        // A drawn face pinned while the app was closed may never have armed its tick.
+        MinuteTicker.sync(this)
         updateStatus()
     }
 

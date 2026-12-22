@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.util.LruCache
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -43,11 +44,17 @@ object WidgetArtFactory {
     // did when a single ring was the only thing drawn.
     private const val CACHE_ENTRIES = 24
 
-    /** Access-ordered LRU. Keyed on everything that changes a pixel, and nothing else. */
-    private val cache = object : LinkedHashMap<String, Bitmap>(CACHE_ENTRIES, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>): Boolean =
-            size > CACHE_ENTRIES
-    }
+    /**
+     * LRU keyed on everything that changes a pixel, and nothing else.
+     *
+     * Sized by entry count (the default `sizeOf` is 1), so eviction is the same as the
+     * access-ordered `LinkedHashMap` it replaces. That map was not thread-safe and is hit
+     * from the sensor thread (steps) and the main thread (every other render) at once; an
+     * access-ordered map mutates on `get`, so even two readers could corrupt it.
+     * `LruCache` synchronises `get` and `put` internally. Two threads missing the same key
+     * may both draw it; the second `put` wins and both bitmaps are valid.
+     */
+    private val cache = LruCache<String, Bitmap>(CACHE_ENTRIES)
 
 
     /**
@@ -129,7 +136,7 @@ object WidgetArtFactory {
             drawBolt(canvas, widthPx, heightPx, outlineColor)
         }
 
-        cache[key] = bitmap
+        cache.put(key, bitmap)
         return bitmap
     }
 
@@ -212,7 +219,7 @@ object WidgetArtFactory {
             }
         }
 
-        cache[key] = bitmap
+        cache.put(key, bitmap)
         return bitmap
     }
 

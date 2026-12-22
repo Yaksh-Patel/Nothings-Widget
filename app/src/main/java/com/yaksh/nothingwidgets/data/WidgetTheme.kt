@@ -38,7 +38,7 @@ data class WidgetTheme(
      */
     val accent: Int,
     /**
-     * Trouble: a flat battery, a blown screen-time budget, a silenced ringer. Fixed at the
+     * Trouble: a flat battery or a silenced ringer. Fixed at the
      * Nothing red and deliberately *not* the accent — if the two were the same, choosing a
      * green accent would paint "your battery is nearly dead" in green.
      */

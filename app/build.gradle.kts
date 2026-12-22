@@ -54,4 +54,6 @@ kotlin {
 }
 
 dependencies {
+    // Test-only: StepMath's unit tests. Nothing here reaches the APK.
+    testImplementation("junit:junit:4.13.2")
 }

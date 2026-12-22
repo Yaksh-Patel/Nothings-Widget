@@ -9,7 +9,7 @@
     <!--
         Exclude the entire nothing_widgets SharedPreferences file.
         The step baseline, total, and day key are hardware-specific and will
-        corrupt step counting after a device restore. Ring volume and compass
+        corrupt step counting after a device restore. Ring volume, theme and clock
         prefs are small enough that losing them on restore is acceptable.
     -->
     <exclude

@@ -57,9 +57,9 @@
     <string name="widget_steps_allow_short">ALLOW IN APP</string>
 
     <string name="notification_channel_name">Widget live updates</string>
-    <string name="notification_channel_description">Keeps step and compass widgets refreshed on the home screen.</string>
+    <string name="notification_channel_description">Keeps the Steps and Speed widgets, a lit torch and live sync running on the home screen.</string>
     <string name="notification_title">Nothing Widgets live</string>
-    <string name="notification_body">Step and compass widgets are staying in sync.</string>
+    <string name="notification_body">Your widgets are staying in sync.</string>
     <!--  RingerWidgetRenderer: silent mode label (Fix 4)  -->
     <string name="silent_label">Silent</string>
     <!--  MainActivity: silent ringer status line (Patch 2 Fix 4)  -->
@@ -126,7 +126,7 @@
     <string name="clock_style_mono">Mono</string>
     <string name="clock_style_flap">Split-flap</string>
     <string name="clock_face_title">Clock face</string>
-    <string name="clock_face_hint">Applies to the clock widget. System and Split-flap tick by themselves and cost nothing. The seven lettered faces have to be drawn, so picking one adds a once-a-minute redraw while the screen is on.</string>
+    <string name="clock_face_hint">Applies to the clock widget. System and Split-flap tick by themselves and cost nothing. Every other face is drawn, so picking one adds a once-a-minute redraw while the screen is on.</string>
     <string name="clock_opacity_title">Clock opacity</string>
     <string name="clock_color_title">Clock colour</string>
     <string name="clock_color_theme">Theme</string>

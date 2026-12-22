@@ -40,7 +40,13 @@ object TimerController {
     val PRESETS = intArrayOf(1, 5, 10, 25)
 
     private const val CHANNEL_ID = "timer"
-    private const val NOTIFICATION_ID = 41
+
+    /**
+     * Must differ from the sensor service's foreground notification (41). They used to
+     * share it: "timer finished" replaced the service's ongoing notice, and the service's
+     * next `startForeground` wiped the alert before anyone saw it.
+     */
+    private const val NOTIFICATION_ID = 42
     private const val REQUEST_ALARM = 910
     private const val REQUEST_SHOW = 911
 

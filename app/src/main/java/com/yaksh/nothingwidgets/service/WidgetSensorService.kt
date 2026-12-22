@@ -337,6 +337,7 @@ class WidgetSensorService : Service(), SensorEventListener {
     companion object {
         private const val SPEED_INTERVAL_MS = 1_000L
         private const val CHANNEL_ID = "widget_live_updates"
+        /** Distinct from the timer's alert (42), which has its own channel too. */
         private const val NOTIFICATION_ID = 41
     }
 }
