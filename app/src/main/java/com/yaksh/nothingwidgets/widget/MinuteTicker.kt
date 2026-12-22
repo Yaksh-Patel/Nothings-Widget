@@ -49,10 +49,14 @@ object MinuteTicker {
      * something unrelated happened to call [sync]. The failure is logged rather than
      * rethrown because a missed cosmetic redraw is not worth killing the process over;
      * the next minute tries again.
+     *
+     * The tick is also a cheap moment to notice a dark-mode or wallpaper change the widgets
+     * have not caught up with; if [ThemeWatch] repainted everything, the clock is already
+     * current and the clock-only redraw is skipped.
      */
     fun onTick(context: Context) {
         try {
-            if (needsClock(context)) {
+            if (!ThemeWatch.repaintIfChanged(context) && needsClock(context)) {
                 WidgetRenderCoordinator.updateProvider(context, ClockWidgetProvider::class.java)
             }
         } catch (e: Exception) {

@@ -30,12 +30,19 @@ abstract class BaseNothingWidgetProvider : AppWidgetProvider() {
         SensorServiceController.sync(context)
     }
 
+    /**
+     * Checks the theme first: an `onUpdate` is often the first thing to run after a
+     * dark-mode or wallpaper change while the service is stopped. If [ThemeWatch] repainted
+     * everything, these IDs are already drawn and the per-provider pass is skipped.
+     */
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        WidgetRenderCoordinator.updateProvider(context, javaClass, appWidgetIds)
+        if (!ThemeWatch.repaintIfChanged(context)) {
+            WidgetRenderCoordinator.updateProvider(context, javaClass, appWidgetIds)
+        }
         SensorServiceController.sync(context)
     }
 

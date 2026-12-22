@@ -117,6 +117,9 @@ object WidgetThemes {
      *
      * Whether the phone is in dark mode decides which end of the neutral ramp is the card,
      * which is what makes this actually follow the phone rather than merely borrow its hue.
+     *
+     * These are read once per render and baked in, so they do not follow a later toggle or
+     * wallpaper change by themselves; `ThemeWatch` notices the change and repaints.
      */
     private fun dynamic(context: Context, opacity: Int, accent: Int): WidgetTheme {
         val night = context.resources.configuration.isNightModeActive

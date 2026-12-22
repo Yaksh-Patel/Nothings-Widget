@@ -37,8 +37,15 @@ object WidgetRenderCoordinator {
         SpeedWidgetRenderer,
     )
 
-    /** Update every widget across all renderer types. */
+    /**
+     * Update every widget across all renderer types.
+     *
+     * Records the theme fingerprint first, so [ThemeWatch] knows the widgets now carry this
+     * palette and does not repaint them again. Before rendering rather than after: a theme
+     * change that lands mid-render then still reads as a change at the next check.
+     */
     fun updateAll(context: Context) {
+        ThemeWatch.record(context)
         val appWidgetManager = AppWidgetManager.getInstance(context)
         catalog.forEach { renderer ->
             renderer.updateAll(context, appWidgetManager)
