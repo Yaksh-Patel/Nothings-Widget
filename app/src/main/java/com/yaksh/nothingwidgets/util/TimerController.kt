@@ -27,8 +27,9 @@ import com.yaksh.nothingwidgets.widget.WidgetRenderCoordinator
  * [AlarmManager.setAlarmClock] is the right one: exact, exempt from Doze, and surfaced by
  * the system as a real alarm. It does need an exact-alarm grant — the manifest takes
  * `USE_EXACT_ALARM`, which the platform grants at install for exactly this kind of feature.
- * `setWindow`, which the clock's minute tick uses, would be wrong here: a timer that fires
- * up to a minute late is a broken timer.
+ * A plain `setWindow` would be wrong here: a timer that fires up to a minute late is a
+ * broken timer. (The clock's minute tick shares the grant but takes a non-wakeup
+ * `setExact`, which may wait for the screen; a timer must not.)
  *
  * The deadline is stored as wall-clock time rather than `elapsedRealtime`, because
  * `elapsedRealtime` resets on reboot and a five-minute timer would come back as five

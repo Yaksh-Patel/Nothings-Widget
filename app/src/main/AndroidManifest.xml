@@ -26,16 +26,19 @@
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!--
-        Exact alarms, for the timer's expiry only.
+        Exact alarms, for the timer's expiry and the drawn clock's minute tick.
 
-        A countdown that fires "some time around" the deadline is not a countdown, so this
-        is the one place in the app that needs an exact alarm. USE_EXACT_ALARM is the
-        install-granted permission the platform provides for alarm-and-timer features from
-        API 33; on 31-32 it does not exist and SCHEDULE_EXACT_ALARM is granted at install
-        instead, so the pair covers the whole minSdk range with no prompt.
+        A countdown that fires "some time around" the deadline is not a countdown, and a
+        clock face that flips 25 s after the status bar's is visibly wrong. USE_EXACT_ALARM
+        is the install-granted permission the platform provides for alarm-and-timer features
+        from API 33; on 31-32 it does not exist and SCHEDULE_EXACT_ALARM is granted at
+        install instead, so the pair covers the whole minSdk range with no prompt. The
+        minute tick stays a non-wakeup RTC alarm, so exactness costs nothing while the phone
+        sleeps.
 
-        The scheduling call still handles refusal: TimerController falls back to an inexact
-        alarm rather than letting a SecurityException take the process down.
+        Both scheduling calls still handle refusal: TimerController and MinuteTicker fall
+        back to an inexact alarm rather than letting a SecurityException take the process
+        down.
     -->
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
@@ -47,11 +50,19 @@
     <!--
         Package-visibility filtering (API 30+) hides other apps unless declared. The clock
         widget asks whether anything handles ACTION_SHOW_ALARMS before pointing its tap
-        there; without this it would always see "nothing installed".
+        there, and the battery widget does the same for battery usage, then battery saver,
+        before settling for the Settings home. Without these they would always see "nothing
+        installed" and every tap would land on the fallback.
     -->
     <queries>
         <intent>
             <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.POWER_USAGE_SUMMARY" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.BATTERY_SAVER_SETTINGS" />
         </intent>
     </queries>
 

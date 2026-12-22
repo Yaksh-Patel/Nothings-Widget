@@ -4,7 +4,9 @@
     own with no broadcast we are allowed to hear from a manifest, so it needs a heartbeat.
     30 minutes is the framework minimum; the alarm is inexact, batched with other alarms,
     and never wakes the device. The transitions that actually change the widget's
-    appearance (plug in, unplug, low, okay) arrive immediately via SystemEventReceiver.
+    appearance (plug in, unplug, low, okay) arrive immediately only with live sync on,
+    through the running service's SystemStateObserver; without it they wait for this
+    refresh, because no manifest receiver can hear them.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_battery_description"

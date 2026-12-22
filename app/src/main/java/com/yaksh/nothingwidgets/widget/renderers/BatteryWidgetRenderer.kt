@@ -41,7 +41,6 @@ object BatteryWidgetRenderer : WidgetRenderer {
 
     override val nameRes: Int = R.string.widget_battery_name
 
-
     override val descriptionRes: Int = R.string.widget_battery_description
 
     override val settingsLayout: Int = R.layout.settings_live_sync
@@ -160,9 +159,10 @@ object BatteryWidgetRenderer : WidgetRenderer {
         else -> R.drawable.ic_battery
     }
 
-    /** Plugged-but-idle still reports its plug type; it is why the level is not moving. */
-
-    /** Plug type while charging, temperature otherwise. Null when neither is known. */
+    /**
+     * Plug type while plugged in, temperature otherwise. Null when neither is known.
+     * Plugged-but-idle still reports its plug type; it is why the level is not moving.
+     */
     private fun detailFor(context: Context, state: BatterySnapshot): String? {
         if (state.plug != PlugType.NONE) {
             return context.getString(
@@ -180,11 +180,21 @@ object BatteryWidgetRenderer : WidgetRenderer {
         }
     }
 
+    /**
+     * Battery usage if anything handles it, then battery saver, then the Settings home.
+     *
+     * This is a PendingIntent built at render time, so there is no launch to catch and retry;
+     * the choice has to be made up front with `resolveActivity`. That only sees other apps'
+     * activities because the manifest's `<queries>` declares both actions. Without that the
+     * check could come back empty on a phone that has the screen, and the tap fell through
+     * to the Settings home.
+     */
     private fun batterySettingsPendingIntent(context: Context): PendingIntent {
-        val target = Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
-            .apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-            .takeIf { it.resolveActivity(context.packageManager) != null }
-            ?: Intent(Settings.ACTION_SETTINGS).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+        val target = listOf(Intent.ACTION_POWER_USAGE_SUMMARY, Settings.ACTION_BATTERY_SAVER_SETTINGS)
+            .map { Intent(it) }
+            .firstOrNull { it.resolveActivity(context.packageManager) != null }
+            ?: Intent(Settings.ACTION_SETTINGS)
+        target.flags = Intent.FLAG_ACTIVITY_NEW_TASK
 
         return PendingIntent.getActivity(
             context,

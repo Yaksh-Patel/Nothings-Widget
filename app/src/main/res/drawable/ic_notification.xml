@@ -1,20 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
 <!--
-    ic_notification.xml — res/drawable/ic_notification.xml
-    Branded foreground-service notification icon (Fix 1 / Fix UX).
-
-    Requirements for Android notification icons:
-      • Monochrome (single color — the system tints it white on dark backgrounds).
-      • 24 × 24 dp canvas, vector drawable.
-      • White-on-transparent. Color is intentionally set to @android:color/white;
-        the system ignores it for the status bar but it shows correctly in the
-        notification shade on older API levels.
-
-    This icon reuses the compass-needle motif from the app to give the persistent
-    notification a branded identity rather than the generic ic_popup_sync.
-    Replace the path data below with your own icon if desired.
-
-    Place this file at:
-        app/src/main/res/drawable/ic_notification.xml
+    Status-bar icon for the app's notifications (the sensor service and the finished timer):
+    a 2x2 grid of widget tiles, the last drawn as four dots. Monochrome, white on transparent;
+    the system tints it. Shapes are 3.5 dp or larger with 2 dp gaps and 2 dp padding, so it
+    stays legible at 24 dp.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
@@ -22,34 +11,14 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
 
-    <!--
-        Simple compass-needle icon:
-        North pointer (filled triangle pointing up) + South pointer (outline triangle pointing down)
-        centred on a circle outline.
-    -->
-
-    <!-- Outer circle -->
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="@android:color/white"
-        android:strokeWidth="1.5"
-        android:pathData="M12,2 A10,10 0 1,1 11.999,2 Z" />
-
-    <!-- North needle (filled, pointing up) -->
+    <!-- Three solid tiles: top left, top right, bottom left. -->
     <path
         android:fillColor="@android:color/white"
-        android:pathData="M12,4 L10,13 L12,11.5 L14,13 Z" />
+        android:pathData="M4,2 h5 a2,2 0 0 1 2,2 v5 a2,2 0 0 1 -2,2 h-5 a2,2 0 0 1 -2,-2 v-5 a2,2 0 0 1 2,-2 Z M15,2 h5 a2,2 0 0 1 2,2 v5 a2,2 0 0 1 -2,2 h-5 a2,2 0 0 1 -2,-2 v-5 a2,2 0 0 1 2,-2 Z M4,13 h5 a2,2 0 0 1 2,2 v5 a2,2 0 0 1 -2,2 h-5 a2,2 0 0 1 -2,-2 v-5 a2,2 0 0 1 2,-2 Z" />
 
-    <!-- South needle (outline, pointing down) -->
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="@android:color/white"
-        android:strokeWidth="1"
-        android:pathData="M12,20 L10,11 L12,12.5 L14,11 Z" />
-
-    <!-- Centre dot -->
+    <!-- The fourth tile as a 2x2 cluster of dots. -->
     <path
         android:fillColor="@android:color/white"
-        android:pathData="M12,11 A1,1 0 1,1 11.999,11 Z" />
+        android:pathData="M13,14.75 a1.75,1.75 0 1 0 3.5,0 a1.75,1.75 0 1 0 -3.5,0 Z M13,20.25 a1.75,1.75 0 1 0 3.5,0 a1.75,1.75 0 1 0 -3.5,0 Z M18.5,14.75 a1.75,1.75 0 1 0 3.5,0 a1.75,1.75 0 1 0 -3.5,0 Z M18.5,20.25 a1.75,1.75 0 1 0 3.5,0 a1.75,1.75 0 1 0 -3.5,0 Z" />
 
 </vector>

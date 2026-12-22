@@ -22,7 +22,7 @@ object SensorServiceController {
      *
      * The start is allowed to fail. Android 12+ forbids launching a foreground service from
      * the background, and a widget `onUpdate` — which the launcher fires on its own
-     * schedule, including the 30-minute period the battery and storage widgets declare — is
+     * schedule, including the 30-minute period the battery widget declares — is
      * exactly that. This used to crash the app outright:
      *
      *     ForegroundServiceStartNotAllowedException: startForegroundService() not allowed

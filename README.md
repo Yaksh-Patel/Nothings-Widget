@@ -97,14 +97,15 @@ only the `app_*` colours, so a widget set to Light stays light on a phone in dar
 | `ACTIVITY_RECOGNITION` | Step counter | Runtime, via a button in the Steps card |
 | `POST_NOTIFICATIONS` | Keeps the foreground-service notification visible on Android 13+, and lets the timer post its "done" notification | Runtime, from the System tab |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The one sensor service (see below) | Install |
-| `USE_EXACT_ALARM` (API 33+), `SCHEDULE_EXACT_ALARM` (API 31–32) | Timer expiry on time. Falls back to an inexact alarm if the grant is revoked | Install |
+| `USE_EXACT_ALARM` (API 33+), `SCHEDULE_EXACT_ALARM` (API 31–32) | Timer expiry on time, and a drawn clock face that flips with the minute. Both fall back to an inexact alarm if the grant is revoked | Install |
 | `RECEIVE_BOOT_COMPLETED` | Re-arms a running timer and the clock's minute tick, rolls the step baseline, restarts the service | Install |
 | `MODIFY_AUDIO_SETTINGS` | Changing the ringer mode and volume | Install |
 | `VIBRATE` | Haptic feedback on taps and timer expiry | Install |
 | Do Not Disturb access | Switching to silent | Special access, via a button in the Ringer card. Without it, the ringer cycles ring ↔ vibrate only |
 
-The manifest also declares a `<queries>` entry for `SHOW_ALARMS`, so the clock can check
-that an alarms app exists before pointing its tap there.
+The manifest also declares `<queries>` entries for `SHOW_ALARMS`, `POWER_USAGE_SUMMARY` and
+`BATTERY_SAVER_SETTINGS`, so the clock and battery taps can check their target exists
+before pointing there.
 
 ## Battery and update model
 
@@ -125,9 +126,11 @@ that an alarms app exists before pointing its tap there.
   manifest receiver on API 26+. That was verified, not assumed. Following them means
   keeping a process alive, and that's the user's call. With live sync off, the ringer is
   correct on tap and the battery refreshes every 30 minutes.
-- **The minute tick never wakes the phone.** `MinuteTicker` is a single `RTC` alarm (never
-  `RTC_WAKEUP`, and `setWindow` rather than an exact alarm). It runs only while a drawn
-  clock face is pinned and fires only while the device is already awake.
+- **The minute tick never wakes the phone.** `MinuteTicker` is a single `RTC` alarm, never
+  `RTC_WAKEUP`. It's exact when the grant allows, because a small `setWindow` gets stretched
+  and the face flipped up to 25 s late; without the grant it falls back to the window. It
+  runs only while a drawn clock face is pinned and fires only while the device is already
+  awake.
 - **The wallpaper theme follows dark mode and wallpaper changes.** Colours are baked into
   bitmaps, so a launcher can't re-resolve them. `ThemeWatch` stores a fingerprint of the
   resolved palette and repaints everything only when it differs: instantly from the running

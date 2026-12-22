@@ -41,7 +41,7 @@ enum class PlugType { NONE, AC, USB, WIRELESS, DOCK }
  *
  * `ACTION_BATTERY_CHANGED` cannot be declared in a manifest (the framework documents it as
  * registerReceiver-only), which is why live per-percent updates are not free. See
- * `battery_widget_info.xml` and [com.yaksh.nothingwidgets.widget.SystemEventReceiver] for
+ * `battery_widget_info.xml` and [com.yaksh.nothingwidgets.widget.SystemStateObserver] for
  * how the widget stays current instead.
  */
 object BatteryReader {

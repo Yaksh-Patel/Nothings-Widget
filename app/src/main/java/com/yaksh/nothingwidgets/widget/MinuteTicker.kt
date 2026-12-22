@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.util.Log
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 
@@ -18,11 +19,14 @@ import com.yaksh.nothingwidgets.data.WidgetPrefs
  *
  * - `RTC`, never `RTC_WAKEUP`. It cannot wake a sleeping phone; it fires only when the
  *   device is already awake, which is the only time a home-screen widget can be looked at.
- * - [AlarmManager.setWindow] rather than `setExact`, so no exact-alarm grant is spent on
- *   cosmetic redraws. (The timer's *expiry* is a different matter and does use an exact
- *   alarm — see `TimerController`.)
+ * - Exact when the platform allows it. It used to be [AlarmManager.setWindow] with a 5 s
+ *   window, but from API 31 the platform stretches small windows, and the drawn face
+ *   flipped up to 25 s after the status-bar clock, which is visibly wrong on a clock. The
+ *   exact-alarm grant the timer already holds (`USE_EXACT_ALARM`, or `SCHEDULE_EXACT_ALARM`
+ *   on 31-32) covers it, and an exact `RTC` alarm still cannot wake the phone. If the grant
+ *   is missing or revoked, it falls back to the window, the same way `TimerController` does.
  * - Rescheduled one minute at a time from the tick itself, so it re-aligns to the wall
- *   clock rather than accumulating the window as drift.
+ *   clock rather than accumulating lateness as drift.
  *
  * While the screen is off the alarm is deferred by Doze and the faces go stale, which
  * nobody can see; the next tick, widget update or app launch corrects it.
@@ -38,6 +42,7 @@ object MinuteTicker {
 
     private const val TAG = "MinuteTicker"
     private const val REQUEST_CODE = 910
+    /** Only used when exact alarms are not permitted; see the class notes. */
     private const val WINDOW_MS = 5_000L
     private const val MINUTE_MS = 60_000L
 
@@ -55,6 +60,11 @@ object MinuteTicker {
      * current and the clock-only redraw is skipped.
      */
     fun onTick(context: Context) {
+        // Debug builds only: how far past the minute this tick landed, for checking the
+        // alarm's accuracy from logcat. The project has no BuildConfig, hence the flag.
+        if ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            Log.d(TAG, "TICKLATE ms=" + (System.currentTimeMillis() % MINUTE_MS))
+        }
         try {
             if (!ThemeWatch.repaintIfChanged(context) && needsClock(context)) {
                 WidgetRenderCoordinator.updateProvider(context, ClockWidgetProvider::class.java)
@@ -82,13 +92,20 @@ object MinuteTicker {
         // Next whole minute by the wall clock, so a face changes when the phone's own clock
         // does rather than a minute after the widget happened to be placed.
         val next = (System.currentTimeMillis() / MINUTE_MS + 1) * MINUTE_MS
+        try {
+            if (alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setExact(AlarmManager.RTC, next, intent)
+                return
+            }
+        } catch (_: SecurityException) {
+            // Revoked between the check and the call. Fall through to the window.
+        }
         alarmManager.setWindow(AlarmManager.RTC, next, WINDOW_MS, intent)
     }
 
     /** A clock face that has to be drawn cannot re-format itself; see `ClockArtFactory`. */
     private fun needsClock(context: Context): Boolean =
         WidgetPrefs.readClockStyle(context).isDrawn && WidgetPresence.hasClockWidgets(context)
-
 
     /**
      * A custom action aimed at our own receiver by component. `APPWIDGET_UPDATE` would be
