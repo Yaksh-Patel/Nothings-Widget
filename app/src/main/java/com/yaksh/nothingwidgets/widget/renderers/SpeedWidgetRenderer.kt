@@ -31,6 +31,7 @@ import com.yaksh.nothingwidgets.widget.SpeedWidgetProvider
  *
  * Values come from [WidgetPrefs] rather than being sampled here, because rendering happens
  * on whatever thread the launcher asks on and a sample needs an interval, not an instant.
+ * The newest sample lives in memory there; disk only gets a copy every 30 s.
  */
 object SpeedWidgetRenderer : WidgetRenderer {
 

@@ -121,6 +121,9 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         SensorServiceController.sync(this)
+        // The one full repaint on the way in. The service no longer repaints on start, and
+        // opening the app is the natural moment to correct anything changed behind our back
+        // (a permission revoked in Settings, a theme changed while nothing was listening).
         WidgetRenderCoordinator.updateAll(this)
         // A drawn face pinned while the app was closed may never have armed its tick.
         MinuteTicker.sync(this)
@@ -224,7 +227,7 @@ class MainActivity : Activity() {
     private fun wireSettings(renderer: WidgetRenderer, settings: View) {
         if (settings.findViewById<View?>(R.id.clockFaceRow) != null) wireClockSettings(settings)
         if (settings.findViewById<View?>(R.id.goalSeekBar) != null) wireStepsSettings(settings)
-        renderer.liveSyncTarget?.let { wireLiveSync(settings, it) }
+        renderer.liveSyncTarget?.let { wireLiveSync(settings, renderer, it) }
         settings.findViewById<Button?>(R.id.notificationPolicyButton)?.let { button ->
             notificationPolicyButton = button
             button.setOnClickListener {
@@ -234,13 +237,19 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun wireLiveSync(settings: View, target: WidgetPrefs.LiveSyncTarget) {
+    private fun wireLiveSync(
+        settings: View,
+        renderer: WidgetRenderer,
+        target: WidgetPrefs.LiveSyncTarget
+    ) {
         settings.findViewById<Button>(R.id.liveSyncButton).setOnClickListener {
             tap(it)
             val next = !WidgetPrefs.isLiveSyncEnabled(this, target)
             WidgetPrefs.setLiveSyncEnabled(this, target, next)
             SensorServiceController.sync(this)
-            WidgetRenderCoordinator.updateAll(this)
+            // Only this widget's state can have drifted while it was not following; the
+            // rest of the set is untouched by the switch.
+            WidgetRenderCoordinator.updateProvider(this, renderer.providerClass)
             updateStatus()
         }
     }

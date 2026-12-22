@@ -2,8 +2,11 @@ package com.yaksh.nothingwidgets.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
 import com.yaksh.nothingwidgets.util.NetworkSpeed
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 data class StepSnapshot(
     val totalSteps: Int,
@@ -199,8 +202,19 @@ object WidgetPrefs {
     }
 
 
+    /**
+     * Newest sample, held in memory so the once-a-second sampler does not write to disk once
+     * a second. The renderer runs in this same process whenever the sampler does, so it reads
+     * this; after process death the stored copy is at most [SPEED_PERSIST_INTERVAL_MS] old.
+     */
+    @Volatile private var latestSpeed: NetworkSpeed? = null
+    @Volatile private var speedDirty = false
+    /** Touched only from [recordSpeed], which only the sampler's thread calls. */
+    private val speedPersistThrottle = UpdateThrottle(SPEED_PERSIST_INTERVAL_MS)
+
     /** Latest sampled throughput. Written only by the sampler, read only by the renderer. */
     fun currentSpeed(context: Context): NetworkSpeed {
+        latestSpeed?.let { return it }
         val preferences = prefs(context)
         return NetworkSpeed(
             downBytesPerSecond = preferences.getLong(KEY_SPEED_DOWN, 0L),
@@ -210,7 +224,18 @@ object WidgetPrefs {
         )
     }
 
+    /** Publishes [speed] to memory at once; writes it through at most every 30 s. */
     fun recordSpeed(context: Context, speed: NetworkSpeed) {
+        latestSpeed = speed
+        speedDirty = true
+        if (speedPersistThrottle.shouldFire(SystemClock.elapsedRealtime())) flushSpeed(context)
+    }
+
+    /** Writes the in-memory sample through, if it has not been. Call when sampling stops. */
+    fun flushSpeed(context: Context) {
+        val speed = latestSpeed ?: return
+        if (!speedDirty) return
+        speedDirty = false
         prefs(context).edit()
             .putLong(KEY_SPEED_DOWN, speed.downBytesPerSecond)
             .putLong(KEY_SPEED_UP, speed.upBytesPerSecond)
@@ -257,24 +282,56 @@ object WidgetPrefs {
     }
 
     /**
-     * Folds a hardware reading into today's count. A counter that went backwards (a reboot)
+     * Folds a hardware reading into the step window. A counter that went backwards (a reboot)
      * keeps the steps already counted today; see [StepMath.reconcile].
+     *
+     * @param day the day the reading was taken, which the sensor service holds back and
+     *   writes on a throttle, so it can be a day the window has already rolled past. Such a
+     *   late reading is folded into the closed day rather than the open one; see
+     *   [LateStepSample].
      */
-    fun recordStepSample(context: Context, totalSteps: Int): StepSnapshot = synchronized(stepLock) {
+    fun recordStepSample(
+        context: Context,
+        totalSteps: Int,
+        day: String = todayKey()
+    ): StepSnapshot = synchronized(stepLock) {
         val preferences = prefs(context)
-        val today = todayKey()
-        val window = StepMath.reconcile(
-            storedDay = storedStepDay(preferences),
-            today = today,
-            storedBase = preferences.getInt(KEY_STEP_BASELINE, totalSteps),
-            storedToday = preferences.getInt(KEY_STEP_TODAY, 0),
-            storedTotal = preferences.getInt(KEY_STEP_TOTAL, totalSteps),
-            newTotal = totalSteps
-        )
+        val storedDay = storedStepDay(preferences)
+        val storedBase = preferences.getInt(KEY_STEP_BASELINE, totalSteps)
+        val storedToday = preferences.getInt(KEY_STEP_TODAY, 0)
+        val storedTotal = preferences.getInt(KEY_STEP_TOTAL, totalSteps)
+        val goal = preferences.getInt(KEY_STEP_GOAL, DEFAULT_STEP_GOAL)
         val now = System.currentTimeMillis()
 
+        // ISO dates compare correctly as strings. Limited to a past day so that a timezone
+        // change that moves today itself backwards keeps its existing rollover behaviour.
+        if (storedDay != null && day != todayKey() && day < storedDay) {
+            val late = LateStepSample.fold(storedBase, storedToday, storedTotal, totalSteps)
+            if (late != null) {
+                preferences.edit()
+                    .putInt(KEY_STEP_BASELINE, late.base)
+                    .putInt(KEY_STEP_TOTAL, totalSteps)
+                    .apply()
+            }
+            return@synchronized StepSnapshot(
+                totalSteps = late?.let { totalSteps } ?: storedTotal,
+                todaySteps = storedToday,
+                goalSteps = goal,
+                updatedAt = preferences.getLong(KEY_STEP_UPDATED_AT, 0L)
+            )
+        }
+
+        val window = StepMath.reconcile(
+            storedDay = storedDay,
+            today = day,
+            storedBase = storedBase,
+            storedToday = storedToday,
+            storedTotal = storedTotal,
+            newTotal = totalSteps
+        )
+
         preferences.edit()
-            .putString(KEY_STEP_DAY, today)
+            .putString(KEY_STEP_DAY, day)
             .putInt(KEY_STEP_BASELINE, window.base)
             .putInt(KEY_STEP_TOTAL, totalSteps)
             .putInt(KEY_STEP_TODAY, window.todaySteps)
@@ -284,7 +341,7 @@ object WidgetPrefs {
         StepSnapshot(
             totalSteps = totalSteps,
             todaySteps = window.todaySteps,
-            goalSteps = preferences.getInt(KEY_STEP_GOAL, DEFAULT_STEP_GOAL),
+            goalSteps = goal,
             updatedAt = now
         )
     }
@@ -334,5 +391,13 @@ object WidgetPrefs {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private fun todayKey(): String = LocalDate.now().toString()
+    /** Today's key for the step window, in the device's current timezone. */
+    fun todayKey(): String = LocalDate.now().toString()
+
+    /** The step-window key for the local day containing [epochMillis]. */
+    fun dayKey(epochMillis: Long): String =
+        Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+
+    /** Speed reaches disk at most this often while sampling; see [latestSpeed]. */
+    private const val SPEED_PERSIST_INTERVAL_MS = 30_000L
 }

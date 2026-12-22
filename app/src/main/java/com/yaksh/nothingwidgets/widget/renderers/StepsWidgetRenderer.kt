@@ -34,7 +34,6 @@ object StepsWidgetRenderer : WidgetRenderer {
         context.getSystemService(SensorManager::class.java)
             ?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
 
-    /** Nominal side, in dp, of the walk art drawn for each size bucket. */
     /** Nominal size of the drawn trail, per breakpoint. */
     private const val TRAIL_WIDTH_2X2_DP = 120
     private const val TRAIL_WIDTH_4X2_DP = 130
@@ -44,7 +43,8 @@ object StepsWidgetRenderer : WidgetRenderer {
      * How many steps advance the figure to the next pose.
      *
      * Deriving the pose from the count rather than from a timer is what makes the figure
-     * still when you are: nothing pushes an update unless the sensor reports movement.
+     * still when you are: nothing pushes an update unless the sensor reports movement. The
+     * service throttles those pushes to one per few seconds, and only while the screen is on.
      */
     private const val STEPS_PER_POSE = 2
 
