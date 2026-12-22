@@ -1,12 +1,9 @@
 # Nothing Widgets
 
-A minimal Android home-screen widget pack — live **ringer**, **steps**, and **compass**
-surfaces that scale with whatever slot you drop them into. Dark, dot-matrix, deliberately
-sparse. Built for Android 12+.
+Seven minimal Android home-screen widgets in a dark, dot-matrix, deliberately sparse style.
+Each one scales to whatever slot you drop it into. Built for Android 12+.
 
-> ### 🤖 About this project
->
-> **I did not hand-write this code — AI tools did, and I directed them.**
+> **About this project: I did not hand-write this code. AI tools did, and I directed them.**
 >
 > This is a pet project I use to learn how far current AI coding tools can actually go.
 > My contribution was the idea, the product decisions, the architecture calls, and the
@@ -14,7 +11,7 @@ sparse. Built for Android 12+.
 > back until the result was something I'd actually keep on my home screen. The typing was
 > the model's; the judgement was mine.
 >
-> I keep these projects public because the interesting artifact isn't the app — it's
+> I keep these projects public because the interesting artifact isn't the app. It's
 > what the process reveals about where AI-assisted development genuinely works and
 > where it still needs a human holding the wheel.
 
@@ -22,148 +19,92 @@ sparse. Built for Android 12+.
 
 ## Widgets
 
-| Widget | What it does |
-|---|---|
-| **Clock** | Time and date across four sizes and **nine faces** — system, split-flap, 7-segment calculator, dot matrix, pixel, LED, funky, bubble and mono. Hour at full weight, minute at 60 % — hierarchy by opacity, not size. |
-| **Battery** | Charge drawn as an actual battery cell — rounded body, terminal, fill that tracks the level, a bolt while charging. At 1×1 it is the cell with the percentage inside it. Three states: charging, plugged-but-idle, on battery — and red only when the level is genuinely low. |
-| **Torch** | Flashlight toggle. Inverts to a filled orb when on, rather than turning red. Holds the service while lit, because Android puts the torch out when the process that lit it dies. |
-| **Network speed** | Live throughput in both directions at every size, with each since-boot total under the rate it belongs to. The one widget that needs a running service — and pauses when the screen is off. |
-| **Ringer** | One-tap cycle through ring / vibrate / silent, with the current mode drawn as a live orb. Turns red on silent. |
-| **Steps** | Daily step count against a goal you set in-app, drawn as a dot-matrix figure standing at the point along a dotted trail that the day's steps have reached. |
-| **Timer** | Countdown with presets. `Chronometer` ticks it inside the launcher, so a running timer costs nothing; only its expiry is an alarm. |
+| Widget | What it shows | Tap | Update cost |
+|---|---|---|---|
+| **Clock** | Time and date in one of nine faces: system, split-flap, 7-segment, dot matrix, pixel, LED, funky, bubble, mono. Hour at full weight, minute at 60 %. | Opens the alarms app | System and split-flap: none. Drawn faces: one bitmap push a minute while the screen is on |
+| **Battery** | Charge drawn as a battery cell, with a bolt while charging. At 1×1 the percentage sits inside the cell. Turns red only when the level is genuinely low. | Opens battery usage | Inexact 30-minute refresh, or immediate with live sync |
+| **Torch** | Flashlight state. Inverts to a filled orb when on instead of turning red. | Toggles the torch | Holds the service while lit, because Android turns the torch off when the process that lit it dies |
+| **Steps** | Today's steps against your goal: a dot-matrix walker standing at the point the day's steps have reached along a dotted trail. | Opens the app | Service reads the step counter while a Steps widget is pinned |
+| **Ringer** | Current mode as a live orb. Red on silent. | Orb cycles ring → vibrate → silent. The rest of the card opens sound settings | On tap, or immediate with live sync |
+| **Speed** | Live download and upload rate, each with its since-boot total underneath. | Opens the app | Service samples once a second, paused while the screen is off |
+| **Timer** | A countdown. Idle: presets for 1, 5, 10 and 25 min. Running: +1, +5, +10 and cancel. | Face starts 5 min, or cancels a running timer. Chips appear at 2×2 and up | None while running (`Chronometer` ticks in the launcher). One exact alarm at expiry |
 
-Each widget ships **several layouts** and hands the whole set to the OS as a responsive
-`RemoteViews` map, so Android picks the right one per slot and re-picks on resize — no
-cell arithmetic, no fixed 2×2 assumption.
+Each widget hands Android a responsive `RemoteViews` map of three or four layouts
+(1×1 up to 4×2), so the launcher picks the right one per slot and re-picks on resize.
 
-### The app screen
+## App and theming
 
-Three tabs over one scroll view — Widgets, Look, System — and no dependency to provide them;
-visibility swapping is enough for three panes.
+Three tabs, switched by swapping visibility. That's enough for three panes, so there's no
+library behind them.
 
-**Widgets** is a card per catalogue entry, and each widget's own settings live inside its
-card: the clock face, opacity and colour under Clock, the step goal under Steps, the
-screen-time budget under Screen time, live sync under the widget it applies to. It used to
-be one column of unrelated panels, so changing the step goal meant scrolling past the theme,
-the permissions and the pin list. Cards are built from
-[`WidgetRenderCoordinator.catalog`](app/src/main/java/com/yaksh/nothingwidgets/widget/WidgetRenderCoordinator.kt),
-so a new widget still needs no change to this screen — the renderer declares its own
-description and settings layout and the card appears.
+- **Widgets.** A card per widget, built from
+  [`WidgetRenderCoordinator.catalog`](app/src/main/java/com/yaksh/nothingwidgets/widget/WidgetRenderCoordinator.kt),
+  with that widget's settings inside its card:
 
-The screen follows the system light/dark setting. The widget palette deliberately does not:
-`values-night/` overrides only the `app_*` colours, so a widget set to Light stays light on
-a phone in dark mode.
+  | Card | Settings |
+  |---|---|
+  | Clock | Face, card opacity, colour (follow the theme or pick a swatch) |
+  | Steps | Daily goal, activity-recognition grant |
+  | Ringer | Live sync, Do Not Disturb access |
+  | Battery, Torch | Live sync |
+  | Speed | A note on why it needs a service |
 
-### Theming
+- **Look.** One theme repaints every widget at once:
+  - Style: dark, light or wallpaper. Wallpaper is Material You, read straight from the
+    framework's `system_neutral*` / `system_accent*` colours, with no library.
+  - Card opacity, all the way down to invisible so the content floats on the wallpaper.
+    The clock has its own opacity slider, since it's the widget most often wanted floating
+    while the rest stay solid.
+  - Accent: six swatches, mono by default so the stock set stays monochrome. The wallpaper
+    style derives its own accent.
+- **System.** Permission status, notification permission, and a refresh.
 
-One panel in the app repaints every widget at once: dark, light or wallpaper (Material You,
-straight off the framework's `system_neutral*` / `system_accent*` resources — no library),
-a card opacity slider that runs all the way to invisible so the content floats on the
-wallpaper, and an accent swatch. It works through
-`RemoteViews.setColorStateList(id, "setBackgroundTintList", …)`, which is why every card,
-orb and dial drawable in `res/drawable` is a plain untinted shape.
+There are two colours, not one. **Accent** is the live colour: battery fill, the pedometer
+trail, a lit torch, the timer digits. **Urgent** is a fixed Nothing red (`#D71921`) for
+trouble only: a low battery or a silenced ringer. It's never user-selectable, so a green
+accent can't paint "your battery is nearly dead" in green.
 
-Two colours, not one. **Accent** is the live colour — battery fill, ring progress, the
-pedometer's trail, a lit torch, a moving byte count — and it is the swatch you pick.
-**Urgent** is a fixed Nothing red for trouble only: a flat battery, a blown screen-time
-budget, a silenced ringer. Keeping them separate is what stops a green accent from
-rendering "your battery is nearly dead" in green. The accent defaults to mono, so the stock
-set stays monochrome.
+Theming works through `RemoteViews.setColorStateList(id, "setBackgroundTintList", …)`,
+which is why every drawable in `res/drawable` is a plain untinted shape. The app screen
+follows the system light/dark setting, but the widgets don't: `values-night/` overrides
+only the `app_*` colours, so a widget set to Light stays light on a phone in dark mode.
 
-The clock keeps its own opacity slider, since it is the widget most often wanted floating
-on the wallpaper while the rest stay solid cards.
+## Permissions
 
-### Why the clock has two kinds of face
+| Permission | Why | Granted |
+|---|---|---|
+| `ACTIVITY_RECOGNITION` | Step counter | Runtime, via a button in the Steps card |
+| `POST_NOTIFICATIONS` | Keeps the foreground-service notification visible on Android 13+, and lets the timer post its "done" notification | Runtime, from the System tab |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The one sensor service (see below) | Install |
+| `USE_EXACT_ALARM` (API 33+), `SCHEDULE_EXACT_ALARM` (API 31–32) | Timer expiry on time. Falls back to an inexact alarm if the grant is revoked | Install |
+| `RECEIVE_BOOT_COMPLETED` | Re-arms a running timer and the clock's minute tick, rolls the step baseline, restarts the service | Install |
+| `MODIFY_AUDIO_SETTINGS` | Changing the ringer mode and volume | Install |
+| `VIBRATE` | Haptic feedback on taps and timer expiry | Install |
+| Do Not Disturb access | Switching to silent | Special access, via a button in the Ringer card. Without it, the ringer cycles ring ↔ vibrate only |
 
-`TextView` resolves an `android:fontFamily` that points at a font *resource* only when
-`!context.isRestricted() && context.canLoadUnsafeResources()` — and the context a widget
-host inflates with fails that check. The attribute is dropped without a word and Roboto
-comes back, which is exactly what happened on the first attempt at this feature.
+The manifest also declares a `<queries>` entry for `SHOW_ALARMS`, so the clock can check
+that an alarms app exists before pointing its tap there.
 
-So the system and split-flap faces stay ordinary `TextClock` layouts: they re-format
-themselves inside the host process and cost nothing to run. The seven faces that carry
-their own typeface are drawn into a bitmap and pushed once a minute by an `RTC` (never
-`RTC_WAKEUP`) alarm, which fires only while the device is already awake — the only time a
-home-screen widget can be looked at. Picking one of those is an explicit, disclosed trade,
-and the default is the free one.
+## Battery and update model
 
-The fonts are subset to the glyphs a clock draws: **84 KB for all seven**, against 880 KB
-for the full families. They are also stored uncompressed (`noCompress += "ttf"`), because
-`Typeface` memory-maps a font out of the APK and silently falls back to the system face
-when it cannot. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
-
-## How it's built
-
-Deliberately plain Android. No Compose, no Glance, no DI framework, and **no dependencies
-at all** — not even `androidx`. Classic `RemoteViews` widgets with the visuals drawn onto
-bitmaps at render time.
-
-```
-widget/
-├── BaseNothingWidgetProvider     shared AppWidgetProvider behaviour
-├── BatteryWidgetProvider         ┐
-├── ClockWidgetProvider           │
-├── TorchWidgetProvider           │
-├── ScreenTimeWidgetProvider      │
-├── SpeedWidgetProvider           │
-├── TimerWidgetProvider           ├─ one provider per widget type
-├── StepsWidgetProvider           │
-├── RingerToggleWidgetProvider    ┘
-├── WidgetRenderCoordinator       the widget catalog; decides what needs redrawing
-├── WidgetPresence                tracks which widgets are actually pinned
-├── SystemStateObserver           live ringer/volume/battery/DND sync (opt-in)
-├── SensorServiceController       starts/stops the sensor stream on demand
-└── renderers/
-    ├── WidgetRenderer            renderer interface
-    ├── BatteryWidgetRenderer     ┐
-    ├── ClockWidgetRenderer       │
-    ├── TorchWidgetRenderer       │
-            ├── ScreenTimeWidgetRenderer  │
-            ├── SpeedWidgetRenderer       │
-        ├── TimerWidgetRenderer       ├─ one renderer per widget type
-    ├── StepsWidgetRenderer       │
-    ├── RingerWidgetRenderer      ┘
-    └── WidgetArtFactory          canvas drawing (dot rings, battery cell, pedometer)
-
-service/WidgetSensorService       foreground service for live sensor data
-data/WidgetPrefs                  SharedPreferences-backed settings
-util/                             AudioController, BatteryReader, TorchController, TimerController,
-                                  ScreenTimeReader, NetworkSpeedSampler, Haptics
-```
-
-**Adding a widget is one place.** `WidgetRenderCoordinator.catalog` is the single list of
-what exists — rendering, the in-app pin list, and the pinned-widget summary are all derived
-from it. Each renderer supplies its own name and whether the hardware can support it, so a
-new widget needs a renderer, a manifest receiver and a name string, and no edits to the
-settings screen at all.
-
-Two things worth calling out, because they're where the naive version falls over:
-
-- **The foreground service only runs when it has to.** `WidgetPresence` tracks whether a
-  steps or compass widget is actually pinned; if neither is, the sensor service stops.
-  No permanent battery tax for a widget nobody added.
-- **`WidgetArtFactory` caches its bitmaps.** Sensor ticks arrive far faster than the
-  display meaningfully changes, so the cache is keyed on the lit-dot count rather than the
-  raw float — a tick that doesn't move a dot is free. It's a bounded LRU, so two widgets at
-  different sizes coexist instead of evicting each other every frame.
-- **Two widgets tick for free.** The clock is built from `TextClock`, and the calendar's
-  countdown from `Chronometer` — both tick inside the *launcher's* process, so a live
-  display costs no service, no alarm and no update from us.
-- **The clock costs nothing.** It is built from `TextClock`, which ticks inside the host
-  process and re-formats on the minute, so there is no service, no alarm, and no
-  `updatePeriodMillis`. Its renderer runs once on placement to attach a click target and
-  then never again.
+- **One foreground service, only when needed.** `WidgetSensorService` runs only while a
+  pinned widget needs it: Steps (with permission and a step sensor), Speed, a lit Torch, or
+  live sync. With none of those, it stops. A widget nobody added costs nothing.
 - **Speed sampling pauses with the screen.** `TrafficStats` gives totals, not a rate, so a
-  speed only exists between two samples — the one widget here that genuinely needs a
-  running process. It samples once a second while the screen is on and stops dead when it
-  goes off, because throughput nobody is looking at is not worth a binder call.
-- **Live sync is opt-in.** `RINGER_MODE_CHANGED` is an implicit broadcast, so a
-  manifest receiver never sees it on API 26+ — and neither do the power broadcasts, which
-  was verified rather than assumed. Staying in sync means keeping a process alive, and
-  that's the user's call to make, not a default. Off, the ringer is correct on tap and the
-  battery every half hour; on, both follow the phone immediately.
+  speed exists only between two samples. Throughput nobody is looking at isn't worth a
+  binder call.
+- **Live sync is opt-in.** `RINGER_MODE_CHANGED` and the power broadcasts never reach a
+  manifest receiver on API 26+. That was verified, not assumed. Following them means
+  keeping a process alive, and that's the user's call. With live sync off, the ringer is
+  correct on tap and the battery refreshes every 30 minutes.
+- **The minute tick never wakes the phone.** `MinuteTicker` is a single `RTC` alarm (never
+  `RTC_WAKEUP`, and `setWindow` rather than an exact alarm). It runs only while a drawn
+  clock face is pinned and fires only while the device is already awake.
+- **Bitmaps are cached.** `WidgetArtFactory` keeps a bounded LRU keyed on what actually
+  changes a pixel (a whole percent or step level, not the raw float). A tick that moves
+  nothing is free, and widgets at different sizes don't evict each other.
 
-## Build
+## Build and install
 
 ```bash
 git clone git@github.com:Yaksh-Patel/Nothings-Widget.git
@@ -172,33 +113,87 @@ cd Nothings-Widget
 ```
 
 Or open the folder in Android Studio and run. Then long-press the home screen → Widgets →
-**Nothing Widgets**, or use the in-app pin buttons.
+**Nothing Widgets**, or use the pin buttons in the app.
 
-- **minSdk** 31 (Android 12) · **targetSdk** 35 · **JDK** 17 · Kotlin
+**minSdk** 31 (Android 12) · **targetSdk / compileSdk** 36 · **JDK** 17 · Kotlin
 
-The ringer widget needs Do Not Disturb access to switch modes — Android asks the first
-time you tap it.
+`local.properties`, `app/build/` and `.gradle/` are intentionally untracked; your SDK path
+is your own.
 
-`local.properties`, `app/build/`, and `.gradle/` are intentionally untracked; your SDK
-path is your own.
+## Project structure
 
-## Design
+Deliberately plain Android: no Compose, no Glance, no DI framework, and **no dependencies
+at all**, not even `androidx`. These are classic `RemoteViews` widgets, with visuals drawn
+onto bitmaps at render time.
 
-Monochrome, on Nothing's tokens: `#000000` / `#111111` surfaces, neutral greys at 100 /
-90 / 60 / 40 % opacity steps, and `#D71921` reserved strictly for active or urgent state.
-Flat surfaces, hairline borders, radii capped at 16dp, no gradients or shadows. Hierarchy
-comes from scale and spacing rather than colour. Numerals are monospace; the dot-matrix
-ring is drawn, not fonted.
+```
+app/src/main/java/com/yaksh/nothingwidgets/
+├── MainActivity                    three-tab settings screen
+├── data/
+│   ├── ClockStyle                  the nine clock faces and their layouts
+│   ├── WidgetPrefs                 SharedPreferences-backed settings
+│   └── WidgetTheme                 dark / light / wallpaper palettes, accents, urgent red
+├── service/
+│   └── WidgetSensorService         the one foreground service
+├── util/
+│   ├── AudioController             ringer mode cycle and volume restore
+│   ├── BatteryReader
+│   ├── Haptics
+│   ├── NetworkSpeedSampler
+│   ├── TimerController             deadline, presets, exact expiry alarm
+│   └── TorchController
+└── widget/
+    ├── BaseNothingWidgetProvider   shared AppWidgetProvider behaviour
+    ├── *WidgetProvider             one per widget (7)
+    ├── WidgetRenderCoordinator     the catalog; decides what to redraw
+    ├── WidgetPresence              which widget types are actually pinned
+    ├── SensorServiceController     starts and stops the service on demand
+    ├── SystemStateObserver         live ringer / battery sync (opt-in)
+    ├── MinuteTicker                shared RTC minute alarm for drawn clock faces
+    ├── SystemEventReceiver         boot, date, timezone, package-replaced
+    ├── WidgetActionReceiver        widget taps, timer actions, minute tick
+    └── renderers/
+        ├── WidgetRenderer          renderer interface
+        ├── *WidgetRenderer         one per widget (7)
+        ├── ThemeApplier            applies the resolved theme to RemoteViews
+        ├── ClockArtFactory         draws the typeface clock faces
+        └── WidgetArtFactory        dot rings, battery cell, pedometer
+```
+
+**Adding a widget is one place.** `WidgetRenderCoordinator.catalog` is the single list of
+what exists. Rendering, the app's cards and the pin list all derive from it. Each renderer
+declares its own name, description and settings layout, so a new widget needs a renderer, a
+manifest receiver and its strings, and no edits to the settings screen.
+
+## Design notes
+
+**Nothing's tokens.** `#000000` / `#111111` surfaces, neutral greys at 100 / 90 / 60 / 40 %
+opacity, and `#D71921` reserved for urgent state. Flat surfaces, hairline borders, radii
+capped at 16dp, no gradients or shadows. Hierarchy comes from scale, spacing and opacity
+rather than colour. Numerals are monospace; the dot-matrix motif is drawn, not fonted.
+
+**Why the clock has two kinds of face.** `TextView` resolves an `android:fontFamily` that
+points at a font *resource* only when `!context.isRestricted() && context.canLoadUnsafeResources()`.
+The context a widget host inflates with fails that check, so the attribute is silently
+dropped and Roboto comes back. That's what happened on the first attempt. So the system
+and split-flap faces stay plain `TextClock` layouts that re-format inside the launcher for
+free. The seven faces with their own typeface are drawn by `ClockArtFactory` and pushed by
+`MinuteTicker`. Picking one is an explicit, disclosed trade, and the default is the free
+one.
+
+**Fonts.** They're subset to the glyphs a clock draws: **84 KB for all seven**, against
+880 KB for the full families. They're also stored uncompressed (`noCompress += "ttf"`),
+because `Typeface` memory-maps a font out of the APK and silently falls back to the system
+face when it can't.
 
 ## Status
 
-Working and in daily use. The renderer layer is split per widget specifically so adding
-another surface is a small, contained change rather than a refactor. See
-[ROADMAP.md](ROADMAP.md) for the widget backlog and the audit it came from.
+Working and in daily use. See [ROADMAP.md](ROADMAP.md) for the backlog and the audit it
+came from.
 
 ## License
 
 Personal project, no license granted. Read it, learn from it, ask before reusing.
 
 The seven bundled clock typefaces are third-party and stay under their own SIL Open Font
-License 1.1 — see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+License 1.1. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
