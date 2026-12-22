@@ -24,13 +24,14 @@ Each one scales to whatever slot you drop it into. Built for Android 12+.
 | **Clock** | Time and date in one of fourteen faces (see [Clock faces](#clock-faces)). Hour at full weight, minute at 60 %. | Opens the alarms app | System and split-flap: none. Drawn faces: one bitmap push a minute while the screen is on |
 | **Battery** | Charge drawn as a battery cell, with a bolt while charging. At 1×1 the percentage sits inside the cell. Turns red only when the level is genuinely low. | Opens battery usage | Inexact 30-minute refresh, or immediate with live sync |
 | **Torch** | Flashlight state. Inverts to a filled orb when on instead of turning red. | Toggles the torch | Holds the service while lit, because Android turns the torch off when the process that lit it dies |
-| **Steps** | Today's steps against your goal: a dot-matrix walker standing at the point the day's steps have reached along a dotted trail. | Opens the app | Service reads the step counter while a Steps widget is pinned |
+| **Steps** | Today's steps against your goal: a dot-matrix walker standing at the point the day's steps have reached along a dotted trail. | Opens the app | Service counts steps in memory while a Steps widget is pinned; repaints at most every 3 s, screen on only |
 | **Ringer** | Current mode as a live orb. Red on silent. | Orb cycles ring → vibrate → silent. The rest of the card opens sound settings | On tap, or immediate with live sync |
 | **Speed** | Live download and upload rate, each with its since-boot total underneath. | Opens the app | Service samples once a second, paused while the screen is off |
 | **Timer** | A countdown. Idle: presets for 1, 5, 10 and 25 min. Running: +1, +5, +10 and cancel. | Face starts 5 min, or cancels a running timer. Chips appear at 2×2 and up | None while running (`Chronometer` ticks in the launcher). One exact alarm at expiry |
 
-Each widget hands Android a responsive `RemoteViews` map of three or four layouts
-(1×1 up to 4×2), so the launcher picks the right one per slot and re-picks on resize.
+Each widget hands Android a responsive `RemoteViews` map of layouts (1×1 up to 4×2), so
+the launcher picks the right one per slot and re-picks on resize. The clock sends only the
+breakpoints the launcher reports it can show, usually two (portrait and landscape).
 
 ## Clock faces
 
@@ -110,9 +111,16 @@ that an alarms app exists before pointing its tap there.
 - **One foreground service, only when needed.** `WidgetSensorService` runs only while a
   pinned widget needs it: Steps (with permission and a step sensor), Speed, a lit Torch, or
   live sync. With none of those, it stops. A widget nobody added costs nothing.
+- **Steps are counted always, drawn only when seen.** Every counter reading is kept in
+  memory, so no step is lost, but the widget repaints at most every 3 s and only while the
+  screen is on, with one catch-up push on wake. The sensor is batched (2 s on, 120 s off)
+  and prefs are written on a throttle, on screen-off and on stop.
+- **A sync that changes nothing does nothing.** Widget updates, toggles and app resumes all
+  call `SensorServiceController.sync`. If the running service has already applied the same
+  set of inputs, it isn't restarted, and no listener is re-registered or widget repainted.
 - **Speed sampling pauses with the screen.** `TrafficStats` gives totals, not a rate, so a
   speed exists only between two samples. Throughput nobody is looking at isn't worth a
-  binder call.
+  binder call. The latest rate is served from memory; prefs are written at most every 30 s.
 - **Live sync is opt-in.** `RINGER_MODE_CHANGED` and the power broadcasts never reach a
   manifest receiver on API 26+. That was verified, not assumed. Following them means
   keeping a process alive, and that's the user's call. With live sync off, the ringer is
@@ -120,6 +128,11 @@ that an alarms app exists before pointing its tap there.
 - **The minute tick never wakes the phone.** `MinuteTicker` is a single `RTC` alarm (never
   `RTC_WAKEUP`, and `setWindow` rather than an exact alarm). It runs only while a drawn
   clock face is pinned and fires only while the device is already awake.
+- **The wallpaper theme follows dark mode and wallpaper changes.** Colours are baked into
+  bitmaps, so a launcher can't re-resolve them. `ThemeWatch` stores a fingerprint of the
+  resolved palette and repaints everything only when it differs: instantly from the running
+  service's configuration and wallpaper-colour callbacks, otherwise at the next minute tick
+  or widget update. The fixed dark and light styles never repaint on a dark-mode toggle.
 - **Bitmaps are cached.** `WidgetArtFactory` keeps a bounded LRU keyed on what actually
   changes a pixel (a whole percent or step level, not the raw float). A tick that moves
   nothing is free, and widgets at different sizes don't evict each other.
@@ -145,7 +158,8 @@ is your own.
 Deliberately plain Android: no Compose, no Glance, no DI framework, and **no dependencies
 at all**, not even `androidx`; JUnit is test-only. These are classic `RemoteViews` widgets,
 with visuals drawn onto bitmaps at render time. `./gradlew testDebugUnitTest` covers the
-step-count arithmetic.
+step-count arithmetic, the update throttle, the theme fingerprint and the clock's breakpoint
+selection.
 
 ```
 app/src/main/java/com/yaksh/nothingwidgets/
@@ -171,6 +185,7 @@ app/src/main/java/com/yaksh/nothingwidgets/
     ├── SensorServiceController     starts and stops the service on demand
     ├── SystemStateObserver         live ringer / battery sync (opt-in)
     ├── MinuteTicker                shared RTC minute alarm for drawn clock faces
+    ├── ThemeWatch                  repaints all widgets when the resolved palette changes
     ├── SystemEventReceiver         boot, date, timezone, package-replaced
     ├── WidgetActionReceiver        widget taps, timer actions, minute tick
     └── renderers/
