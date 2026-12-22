@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    What TalkBack says for the widgets whose state is drawn or iconic rather than written.
+    Each is set by its renderer on every update, so it changes with the state it describes.
+-->
+<resources>
+    <!-- Drawn clock faces. %1$s is the time and date, e.g. "10:23 PM, Tuesday, December 22". -->
+    <string name="widget_clock_a11y">Clock, %1$s</string>
+
+    <string name="widget_torch_a11y_on">Torch, on</string>
+    <string name="widget_torch_a11y_off">Torch, off</string>
+    <string name="widget_torch_a11y_unavailable">Torch, unavailable</string>
+
+    <string name="widget_ringer_a11y_ring">Ringer, ring</string>
+    <string name="widget_ringer_a11y_vibrate">Ringer, vibrate</string>
+    <string name="widget_ringer_a11y_silent">Ringer, silent</string>
+    <!-- The card around the ringer orb, which opens the system's sound settings. -->
+    <string name="widget_ringer_a11y_settings">Sound settings</string>
+</resources>

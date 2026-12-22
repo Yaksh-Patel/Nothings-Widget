@@ -72,6 +72,19 @@ object TorchWidgetRenderer : WidgetRenderer {
         )
         ThemeApplier.orb(this, R.id.torchOrb, R.id.torchIcon, isOn, theme)
 
+        // The card is the one thing TalkBack focuses (the orb and label are hidden from it
+        // in the layouts), so it carries the state: "Torch, on".
+        setContentDescription(
+            R.id.widgetTorchRoot,
+            context.getString(
+                when {
+                    !hasTorch -> R.string.widget_torch_a11y_unavailable
+                    isOn -> R.string.widget_torch_a11y_on
+                    else -> R.string.widget_torch_a11y_off
+                }
+            )
+        )
+
         if (withLabel) {
             setTextColor(R.id.torchLabel, theme.textPrimary)
             setTextViewText(

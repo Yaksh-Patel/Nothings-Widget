@@ -10,6 +10,7 @@
 
     <FrameLayout
         android:id="@+id/torchOrb"
+        android:importantForAccessibility="no"
         android:layout_width="64dp"
         android:layout_height="64dp"
         android:background="@drawable/bg_widget_orb">
@@ -19,12 +20,13 @@
             android:layout_width="26dp"
             android:layout_height="26dp"
             android:layout_gravity="center"
-            android:contentDescription="@string/widget_torch_description"
+            android:importantForAccessibility="no"
             android:src="@drawable/ic_torch_off" />
     </FrameLayout>
 
     <TextView
         android:id="@+id/torchLabel"
+        android:importantForAccessibility="no"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_md"

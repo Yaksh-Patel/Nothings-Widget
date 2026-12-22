@@ -20,11 +20,12 @@
             android:layout_width="26dp"
             android:layout_height="26dp"
             android:layout_gravity="center"
-            android:contentDescription="@string/widget_ringer_title" />
+            android:importantForAccessibility="no" />
     </FrameLayout>
 
     <TextView
         android:id="@+id/ringerMode"
+        android:importantForAccessibility="no"
         android:text="@string/ring_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

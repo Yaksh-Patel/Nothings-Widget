@@ -15,7 +15,7 @@
 
     <ImageView
         android:id="@+id/clockCanvas"
-        android:contentDescription="@null"
+        android:importantForAccessibility="no"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitCenter" />

@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.provider.AlarmClock
 import android.text.format.DateFormat
+import android.text.format.DateUtils
 import android.util.Log
 import android.util.SizeF
 import android.widget.RemoteViews
@@ -21,6 +22,7 @@ import com.yaksh.nothingwidgets.data.WidgetThemes
 import com.yaksh.nothingwidgets.widget.ClockWidgetProvider
 import com.yaksh.nothingwidgets.widget.renderers.faces.ClockFaces
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.Collections
 import java.util.IdentityHashMap
 import kotlin.math.roundToInt
@@ -145,9 +147,11 @@ object ClockWidgetRenderer : WidgetRenderer {
         val primary = digitColor ?: theme.textPrimary
         val secondary = digitColor?.let { fade(it) } ?: theme.textSecondary
 
+        // One reading of the clock for the pixels and the spoken label, so they agree.
+        val now = LocalDateTime.now().withSecond(0).withNano(0)
+
         if (style.kind == ClockStyle.Kind.CANVAS) {
             val is24Hour = DateFormat.is24HourFormat(context)
-            val now = LocalDateTime.now()
             val inset = 2 * context.resources.getDimension(R.dimen.clock_canvas_padding) /
                 context.resources.displayMetrics.density
             val spec = ClockFaces.spec(
@@ -166,10 +170,7 @@ object ClockWidgetRenderer : WidgetRenderer {
             val bitmap = ClockFaces.bitmap(context, style, spec)
             bitmaps?.add(bitmap)
             setImageViewBitmap(R.id.clockCanvas, bitmap)
-            setContentDescription(
-                R.id.clockCanvas,
-                DateFormat.getTimeFormat(context).format(java.util.Date())
-            )
+            setContentDescription(R.id.widgetClockRoot, spokenTime(context, now))
         } else if (style.isDrawn) {
             // The whole face — digits, colon, date — is one bitmap sized to this
             // breakpoint's real content box; ClockArtFactory has the composition rules.
@@ -182,7 +183,7 @@ object ClockWidgetRenderer : WidgetRenderer {
                 widthPx = (slot.width * metrics.density - 2 * pad).roundToInt().coerceAtLeast(1),
                 heightPx = (slot.height * metrics.density - 2 * pad).roundToInt().coerceAtLeast(1),
                 density = metrics.density,
-                time = LocalDateTime.now().withSecond(0).withNano(0),
+                time = now,
                 is24Hour = DateFormat.is24HourFormat(context),
                 locale = context.resources.configuration.locales[0],
                 primary = primary,
@@ -196,10 +197,7 @@ object ClockWidgetRenderer : WidgetRenderer {
             val bitmap = ClockArtFactory.face(context, spec)
             bitmaps?.add(bitmap)
             setImageViewBitmap(R.id.clockArt, bitmap)
-            setContentDescription(
-                R.id.clockArt,
-                DateFormat.getTimeFormat(context).format(java.util.Date())
-            )
+            setContentDescription(R.id.widgetClockRoot, spokenTime(context, now))
         } else {
             setTextColor(R.id.clockHour, primary)
             setTextColor(R.id.clockMinute, secondary)
@@ -209,6 +207,24 @@ object ClockWidgetRenderer : WidgetRenderer {
         setTextColor(R.id.clockDate, theme.textSecondary)
         setTextColor(R.id.clockDay, theme.textPrimary)
         setOnClickPendingIntent(R.id.widgetClockRoot, openClockPendingIntent(context))
+    }
+
+    /**
+     * What TalkBack reads for a drawn face, e.g. "Clock, 10:23 PM, Tuesday, December 22",
+     * in the device's locale and 12/24-hour setting.
+     *
+     * It sits on the clickable root, the view TalkBack focuses; the image inside is marked
+     * unimportant in the layouts, so the time is spoken once. The minute push re-sets it.
+     * TextClock faces need none of this: TalkBack reads their text as it ticks.
+     */
+    private fun spokenTime(context: Context, time: LocalDateTime): String {
+        val millis = time.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val flags = DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_DATE or
+            DateUtils.FORMAT_SHOW_WEEKDAY
+        return context.getString(
+            R.string.widget_clock_a11y,
+            DateUtils.formatDateTime(context, millis, flags)
+        )
     }
 
     /**

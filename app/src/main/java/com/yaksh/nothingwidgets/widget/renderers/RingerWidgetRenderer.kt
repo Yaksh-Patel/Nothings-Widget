@@ -81,6 +81,14 @@ object RingerWidgetRenderer : WidgetRenderer {
         // Tapping the card anywhere but the orb opens system Sound settings, so the
         // widget is a route into the real thing rather than a dead end.
         setOnClickPendingIntent(R.id.widgetRingerRoot, soundSettingsPendingIntent(context))
+
+        // Two targets, so TalkBack gets two stops: the orb speaks the mode it cycles, the
+        // card where it leads. The icon and the mode label are hidden from it in the layouts.
+        setContentDescription(R.id.ringerOrb, context.getString(spokenFor(state.mode)))
+        setContentDescription(
+            R.id.widgetRingerRoot,
+            context.getString(R.string.widget_ringer_a11y_settings)
+        )
     }
 
     private fun iconFor(state: RingerSnapshot): Int = when {
@@ -94,6 +102,12 @@ object RingerWidgetRenderer : WidgetRenderer {
         RingerMode.SILENT -> R.string.silent_label
         RingerMode.VIBRATE -> R.string.vibrate_label
         RingerMode.NORMAL -> R.string.ring_label
+    }
+
+    private fun spokenFor(mode: RingerMode): Int = when (mode) {
+        RingerMode.SILENT -> R.string.widget_ringer_a11y_silent
+        RingerMode.VIBRATE -> R.string.widget_ringer_a11y_vibrate
+        RingerMode.NORMAL -> R.string.widget_ringer_a11y_ring
     }
 
     private fun togglePendingIntent(context: Context): PendingIntent =
