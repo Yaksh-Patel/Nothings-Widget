@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The timer's one setting is a permission. Its "done" notification is silent on Android 13+
+    without POST_NOTIFICATIONS, and asking only from the System tab meant nobody found it.
+    MainActivity hides the button once the permission is granted.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/timerAlertBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/app_text_secondary"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/timerNotificationButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:background="@drawable/bg_action_button_secondary"
+        android:minHeight="48dp"
+        android:stateListAnimator="@null"
+        android:text="@string/action_grant_notifications"
+        android:textAllCaps="false"
+        android:textColor="@color/app_text"
+        android:textSize="14sp" />
+</LinearLayout>

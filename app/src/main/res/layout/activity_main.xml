@@ -131,6 +131,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_md"
                     android:letterSpacing="0.08"
+                    android:labelFor="@+id/themeOpacitySeekBar"
                     android:text="@string/theme_opacity_title"
                     android:textAllCaps="true"
                     android:textColor="@color/app_text_muted"

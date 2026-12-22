@@ -9,7 +9,15 @@
     <string name="theme_dynamic">Wallpaper</string>
     <string name="theme_opacity_value">%1$d%% opaque</string>
     <string name="theme_accent_title">Accent</string>
-    <string name="theme_accent_desc">Accent colour</string>
+    <!-- Spoken by TalkBack per swatch, e.g. "Accent colour, red". -->
+    <string name="theme_accent_desc">Accent colour, %1$s</string>
+    <!-- Swatch names, in WidgetThemes.ACCENTS order. Lower case: they end a sentence. -->
+    <string name="accent_white">white</string>
+    <string name="accent_red">red</string>
+    <string name="accent_orange">orange</string>
+    <string name="accent_green">green</string>
+    <string name="accent_blue">blue</string>
+    <string name="accent_purple">purple</string>
 
     <string name="goal_title">Step goal</string>
     <string name="goal_summary">%1$s steps for today</string>
@@ -36,7 +44,6 @@
     <string name="status_service_running">Background service: running.</string>
     <string name="status_service_idle">Background service: not running.</string>
 
-    <string name="widget_ringer_title">Ringer</string>
 
     <!-- Short names for the pin list and the pinned-widget summary. -->
     <string name="widget_ringer_name">Ringer</string>
@@ -60,9 +67,7 @@
     <string name="notification_channel_description">Keeps the Steps and Speed widgets, a lit torch and live sync running on the home screen.</string>
     <string name="notification_title">Nothing Widgets live</string>
     <string name="notification_body">Your widgets are staying in sync.</string>
-    <!--  RingerWidgetRenderer: silent mode label (Fix 4)  -->
     <string name="silent_label">Silent</string>
-    <!--  MainActivity: silent ringer status line (Patch 2 Fix 4)  -->
     <string name="status_ringer_silent">Ringer is currently silent.</string>
 
     <!-- Widget picker descriptions -->
@@ -108,8 +113,6 @@
     <string name="widget_steps_preview_value">7,204</string>
     <string name="widget_steps_preview_goal">/ 10,000</string>
 
-    <!-- Live ringer sync -->
-
     <!-- Notifications -->
     <string name="action_grant_notifications">Allow notifications</string>
 
@@ -134,7 +137,9 @@
     <string name="clock_face_hint">Applies to the clock widget. System and Split-flap tick by themselves and cost nothing. Every other face is drawn, so picking one adds a once-a-minute redraw while the screen is on.</string>
     <string name="clock_opacity_title">Clock opacity</string>
     <string name="clock_color_title">Clock colour</string>
-    <string name="clock_color_theme">Theme</string>
+    <string name="clock_color_desc">Clock colour, %1$s</string>
+    <!-- The swatch that hands the clock back to the theme, spoken as the end of clock_color_desc. -->
+    <string name="clock_color_theme">same as theme</string>
     <string name="clock_fonts_credit">Faces set in Doto, Silkscreen, DSEG7, Wallpoet, Bungee, Fredoka and Major Mono Display, all under the SIL Open Font License 1.1.</string>
 
     <!-- App screen: tabs and widget cards -->
@@ -142,7 +147,9 @@
     <string name="tab_look">Look</string>
     <string name="tab_system">System</string>
     <string name="card_add">Add</string>
+    <string name="card_add_desc">Add %1$s widget to home screen</string>
     <string name="card_settings">Show settings</string>
+    <string name="card_settings_hide">Hide settings</string>
     <string name="card_unavailable">Not supported on this phone</string>
     <string name="card_pinned_one">%1$d on home screen</string>
     <string name="theme_opacity_title">Card opacity</string>
@@ -166,7 +173,6 @@
     <string name="timer_channel_name">Timer</string>
     <string name="timer_done_title">Timer finished</string>
     <string name="timer_done_body">The countdown you set has run out.</string>
-
-    <!-- World clock -->
-
+    <string name="settings_timer_alerts_needed">Timer alerts need notification permission. Without it, a finished timer is silent.</string>
+    <string name="settings_timer_alerts_on">A finished timer posts a notification.</string>
 </resources>

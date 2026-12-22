@@ -68,6 +68,16 @@ object WidgetThemes {
         0xFFB05CFF.toInt(),
     )
 
+    /** Spoken name of each swatch in [ACCENTS], index for index, for TalkBack. */
+    val ACCENT_NAMES = intArrayOf(
+        R.string.accent_white,
+        R.string.accent_red,
+        R.string.accent_orange,
+        R.string.accent_green,
+        R.string.accent_blue,
+        R.string.accent_purple,
+    )
+
     /** Trouble colour. Never user-selectable — see [WidgetTheme.urgent]. */
     const val URGENT = 0xFFD71921.toInt()
 

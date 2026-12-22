@@ -25,7 +25,7 @@ import com.yaksh.nothingwidgets.widget.WidgetActionReceiver
  * timer, not once a second.
  *
  * See [TimerController] for why the deadline is wall-clock and why expiry uses
- * `setAlarmClock` rather than the `setWindow` the clock's minute tick uses.
+ * `setAlarmClock` rather than the non-wakeup alarm the clock's minute tick uses.
  */
 object TimerWidgetRenderer : WidgetRenderer {
 
@@ -34,6 +34,9 @@ object TimerWidgetRenderer : WidgetRenderer {
     override val nameRes: Int = R.string.widget_timer_name
 
     override val descriptionRes: Int = R.string.widget_timer_description
+
+    /** Only the notification ask: expiry is silent without POST_NOTIFICATIONS. */
+    override val settingsLayout: Int = R.layout.settings_timer
 
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         val theme = WidgetThemes.resolve(context)

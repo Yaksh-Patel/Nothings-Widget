@@ -88,6 +88,8 @@ class MainActivity : Activity() {
     private var goalSeekBar: SeekBar? = null
     private var activityPermissionButton: Button? = null
     private var notificationPolicyButton: Button? = null
+    private var timerAlertBody: TextView? = null
+    private var timerNotificationButton: Button? = null
 
     private var pendingStepGoal = WidgetPrefs.DEFAULT_STEP_GOAL
 
@@ -169,6 +171,7 @@ class MainActivity : Activity() {
             .forEach { (tab, pane) ->
                 val isSelected = pane === selected
                 pane.visibility = if (isSelected) View.VISIBLE else View.GONE
+                tab.isSelected = isSelected
                 tab.setBackgroundResource(
                     if (isSelected) R.drawable.bg_action_button else 0
                 )
@@ -193,6 +196,8 @@ class MainActivity : Activity() {
             val add = root.findViewById<TextView>(R.id.cardAdd)
 
             root.findViewById<TextView>(R.id.cardTitle).setText(renderer.nameRes)
+            // Every card has an "Add"; spoken alone, TalkBack cannot say which widget it adds.
+            add.contentDescription = getString(R.string.card_add_desc, getString(renderer.nameRes))
 
             var liveSyncBody: TextView? = null
             var liveSyncButton: Button? = null
@@ -221,6 +226,8 @@ class MainActivity : Activity() {
         val opening = settingsHost.visibility != View.VISIBLE
         settingsHost.visibility = if (opening) View.VISIBLE else View.GONE
         chevron.animate().rotation(if (opening) 180f else 0f).setDuration(150).start()
+        chevron.contentDescription =
+            getString(if (opening) R.string.card_settings_hide else R.string.card_settings)
     }
 
     /** Dispatches to the right wiring for whichever settings block the renderer declared. */
@@ -234,6 +241,11 @@ class MainActivity : Activity() {
                 tap(it)
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
             }
+        }
+        settings.findViewById<Button?>(R.id.timerNotificationButton)?.let { button ->
+            timerNotificationButton = button
+            timerAlertBody = settings.findViewById(R.id.timerAlertBody)
+            button.setOnClickListener { tap(it); requestNotificationPermission() }
         }
     }
 
@@ -278,6 +290,8 @@ class MainActivity : Activity() {
                 chip.findViewById<ImageView>(R.id.clockFacePreview).visibility = View.VISIBLE
             }
             chip.findViewById<TextView>(R.id.clockFaceLabel).setText(style.labelRes)
+            // Spoken as the face's name alone: the "09:47" sample is the same on every chip.
+            chip.contentDescription = getString(style.labelRes)
             chip.setOnClickListener {
                 tap(it)
                 WidgetPrefs.writeClockStyle(this, style)
@@ -287,7 +301,7 @@ class MainActivity : Activity() {
             faceRow.addView(chip)
         }
 
-        clockColors().forEach { color ->
+        clockColors().forEachIndexed { index, color ->
             val swatch = layoutInflater.inflate(R.layout.row_accent_swatch, colorRow, false)
             val isThemeSwatch = color == WidgetPrefs.CLOCK_COLOR_THEME
             (swatch as ImageView).imageTintList = ColorStateList.valueOf(
@@ -295,7 +309,13 @@ class MainActivity : Activity() {
             )
             // The first swatch is not a colour, it is "give it back to the theme" — which a
             // screen reader has no way to tell from a grey circle.
-            if (isThemeSwatch) swatch.contentDescription = getString(R.string.clock_color_theme)
+            swatch.contentDescription = getString(
+                R.string.clock_color_desc,
+                getString(
+                    if (isThemeSwatch) R.string.clock_color_theme
+                    else WidgetThemes.ACCENT_NAMES[index - 1]
+                )
+            )
             swatch.setOnClickListener {
                 tap(it)
                 WidgetPrefs.writeClockColor(this, color)
@@ -373,6 +393,7 @@ class MainActivity : Activity() {
         val style = WidgetPrefs.readClockStyle(this)
         clockFaceRow?.children()?.forEachIndexed { index, chip ->
             val selected = ClockStyle.entries[index] == style
+            chip.isSelected = selected
             chip.setBackgroundResource(
                 if (selected) R.drawable.bg_action_button else R.drawable.bg_action_button_secondary
             )
@@ -393,10 +414,7 @@ class MainActivity : Activity() {
         val chosen = WidgetPrefs.readClockColor(this)
         val colors = clockColors()
         clockColorRow?.children()?.forEachIndexed { index, swatch ->
-            swatch.setBackgroundResource(
-                if (colors[index] == chosen) R.drawable.bg_swatch_ring
-                else R.drawable.bg_swatch_outline
-            )
+            markSwatch(swatch, colors[index] == chosen)
         }
     }
 
@@ -443,6 +461,8 @@ class MainActivity : Activity() {
         val formatted = NumberFormat.getIntegerInstance().format(goalSteps)
         goalValue?.text = formatted
         goalSummary?.text = getString(R.string.goal_summary, formatted)
+        // Without this TalkBack reads the bar's raw position as a percentage.
+        goalSeekBar?.stateDescription = goalSummary?.text
     }
 
     // ───────────────────────────────────────────────────────────── Look tab
@@ -467,9 +487,12 @@ class MainActivity : Activity() {
             }
         })
 
-        WidgetThemes.ACCENTS.forEach { color ->
+        WidgetThemes.ACCENTS.forEachIndexed { index, color ->
             val swatch = layoutInflater.inflate(R.layout.row_accent_swatch, themeAccentRow, false)
             (swatch as ImageView).imageTintList = ColorStateList.valueOf(color)
+            swatch.contentDescription = getString(
+                R.string.theme_accent_desc, getString(WidgetThemes.ACCENT_NAMES[index])
+            )
             swatch.setOnClickListener {
                 tap(it)
                 WidgetPrefs.writeThemeAccent(this, color)
@@ -501,6 +524,7 @@ class MainActivity : Activity() {
             themeDynamicButton to ThemeStyle.DYNAMIC
         ).forEach { (button, buttonStyle) ->
             val selected = style == buttonStyle
+            button.isSelected = selected
             button.setBackgroundResource(
                 if (selected) R.drawable.bg_action_button else R.drawable.bg_action_button_secondary
             )
@@ -511,11 +535,16 @@ class MainActivity : Activity() {
         themeAccentRow.alpha = if (style == ThemeStyle.DYNAMIC) 0.4f else 1f
         val accent = WidgetPrefs.readThemeAccent(this)
         themeAccentRow.children().forEachIndexed { index, swatch ->
-            swatch.setBackgroundResource(
-                if (WidgetThemes.ACCENTS[index] == accent) R.drawable.bg_swatch_ring
-                else R.drawable.bg_swatch_outline
-            )
+            markSwatch(swatch, WidgetThemes.ACCENTS[index] == accent)
         }
+    }
+
+    /** The ring shows the choice; isSelected is what makes TalkBack say "selected". */
+    private fun markSwatch(swatch: View, selected: Boolean) {
+        swatch.isSelected = selected
+        swatch.setBackgroundResource(
+            if (selected) R.drawable.bg_swatch_ring else R.drawable.bg_swatch_outline
+        )
     }
 
     // ─────────────────────────────────────────────────────────── System tab
@@ -526,14 +555,32 @@ class MainActivity : Activity() {
             SensorServiceController.sync(this)
             repaintAllWidgets()
         }
-        notificationPermissionButton.setOnClickListener {
-            tap(it)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                requestPermissions(
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATION_PERMISSION
-                )
-            }
+        notificationPermissionButton.setOnClickListener { tap(it); requestNotificationPermission() }
+    }
+
+    /**
+     * Asks for POST_NOTIFICATIONS, from the System tab or the Timer card.
+     *
+     * Once the user has refused for good, requestPermissions returns "denied" without showing
+     * anything, and the button would look broken. Android reports that state only as "asked
+     * before, and no rationale wanted", so the first ask is remembered and, after it, a
+     * request the system would swallow opens the app's notification settings instead.
+     */
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        val prefs = getPreferences(MODE_PRIVATE)
+        if (prefs.getBoolean(PREF_NOTIFICATIONS_ASKED, false) &&
+            !shouldShowRequestPermissionRationale(permission)
+        ) {
+            startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            )
+            return
         }
+        prefs.edit().putBoolean(PREF_NOTIFICATIONS_ASKED, true).apply()
+        requestPermissions(arrayOf(permission), REQUEST_NOTIFICATION_PERMISSION)
     }
 
     /** A theme change touches every widget, so this is the one place that repaints them all. */
@@ -593,6 +640,13 @@ class MainActivity : Activity() {
         }.joinToString("\n")
 
         notificationPermissionButton.isEnabled = !notificationsGranted
+        // The timer's "done" notification is silent without the permission, so the card asks
+        // for it there too, and drops the ask once it is granted.
+        timerNotificationButton?.visibility = if (notificationsGranted) View.GONE else View.VISIBLE
+        timerAlertBody?.setText(
+            if (notificationsGranted) R.string.settings_timer_alerts_on
+            else R.string.settings_timer_alerts_needed
+        )
         notificationPolicyButton?.isEnabled = !policyGranted
         activityPermissionButton?.isEnabled = hasStepSensor && !activityGranted
 
@@ -606,11 +660,15 @@ class MainActivity : Activity() {
             val available = card.renderer.isAvailable(this)
             val pinned = card.renderer.widgetIds(this, appWidgetManager).size
 
-            card.subtitle.text = when {
-                !available -> getString(R.string.card_unavailable)
-                pinned > 0 -> getString(card.renderer.descriptionRes) +
-                    "  ·  " + getString(R.string.card_pinned_one, pinned)
-                else -> getString(card.renderer.descriptionRes)
+            // A widget pinned before it became unavailable (or on a phone without the
+            // hardware) is still on the home screen, so the count is kept either way.
+            val lead = getString(
+                if (available) card.renderer.descriptionRes else R.string.card_unavailable
+            )
+            card.subtitle.text = if (pinned > 0) {
+                lead + "  ·  " + getString(R.string.card_pinned_one, pinned)
+            } else {
+                lead
             }
             card.add.isEnabled = available
             card.root.alpha = if (available) 1f else 0.45f
@@ -678,6 +736,7 @@ class MainActivity : Activity() {
 
         private const val REQUEST_ACTIVITY_PERMISSION = 2
         private const val REQUEST_NOTIFICATION_PERMISSION = 3
+        private const val PREF_NOTIFICATIONS_ASKED = "notifications_asked"
         private const val GOAL_MIN = 3_000
         private const val GOAL_MAX = 20_000
         private const val GOAL_STEP = 500
