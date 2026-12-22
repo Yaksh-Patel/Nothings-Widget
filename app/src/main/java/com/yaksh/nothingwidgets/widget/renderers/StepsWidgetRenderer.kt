@@ -43,8 +43,8 @@ object StepsWidgetRenderer : WidgetRenderer {
      * How many steps advance the figure to the next pose.
      *
      * Deriving the pose from the count rather than from a timer is what makes the figure
-     * still when you are: nothing pushes an update unless the sensor reports movement. The
-     * service throttles those pushes to one per few seconds, and only while the screen is on.
+     * still when you are: a reading repaints only when the count moved, and readings come at
+     * most once a minute, only while the screen is on, plus app open and boot.
      */
     private const val STEPS_PER_POSE = 2
 

@@ -1,5 +1,7 @@
 package com.yaksh.nothingwidgets.data
 
+import kotlin.math.roundToInt
+
 /**
  * The arithmetic behind "steps today", with no Android types so it can be unit-tested.
  *
@@ -9,8 +11,8 @@ package com.yaksh.nothingwidgets.data
  * here:
  *
  * - **A new calendar day** starts the window at the last total we saw, so today begins at
- *   zero and any steps between that sample and the next are counted as today's. With the
- *   service running, that gap is a handful of steps either side of midnight.
+ *   zero. The steps between that reading and the next are split across midnight by
+ *   [todayShare], because with nothing resident the next reading can come hours later.
  * - **A reboot** resets the hardware counter to near zero. The old code re-baselined at the
  *   new total, which threw away every step already taken today. Here the steps already
  *   counted are carried: the base goes to `newTotal - (storedToday + newTotal)`, i.e.
@@ -57,6 +59,9 @@ object StepMath {
      *   a sample (the caller also passes null when no total was ever stored, since a base
      *   without a total is meaningless).
      * @param newTotal the counter's value now.
+     * @param todayShare the fraction of the steps since the stored reading that belong to
+     *   [today]; see [todayShare]. The rest belong to a closed day nothing displays, so they
+     *   are simply not counted.
      */
     fun reconcile(
         storedDay: String?,
@@ -64,23 +69,46 @@ object StepMath {
         storedBase: Int,
         storedToday: Int,
         storedTotal: Int,
-        newTotal: Int
+        newTotal: Int,
+        todayShare: Double = 1.0
     ): Window {
         // First reading ever: nothing to compare it with, so today starts here.
         if (storedDay == null) return Window(base = newTotal, todaySteps = 0)
 
         val window = rollover(storedDay, today, storedBase, storedToday, storedTotal)
 
-        if (newTotal < storedTotal) {
-            // The counter went backwards: a reboot. Every step since boot is new, and the
-            // ones already counted in this window are kept.
-            val todaySteps = window.todaySteps + newTotal
-            return Window(base = newTotal - todaySteps, todaySteps = todaySteps)
-        }
+        // The counter went backwards: a reboot, so every step since boot is new. The ones
+        // already counted in this window are kept either way.
+        val delta = if (newTotal < storedTotal) newTotal else newTotal - storedTotal
+        val todaySteps = window.todaySteps + (delta * todayShare.coerceIn(0.0, 1.0)).roundToInt()
+        return Window(base = newTotal - todaySteps, todaySteps = todaySteps)
+    }
 
-        return Window(
-            base = window.base,
-            todaySteps = (newTotal - window.base).coerceAtLeast(0)
-        )
+    /**
+     * How much of the walking between two readings belongs to today, when a midnight fell
+     * between them.
+     *
+     * Nothing is resident to count steps as they happen, so all there is to go on is the
+     * previous reading's time and the newest event's timestamp, which for the step counter
+     * is when the last step it counts was taken. That gives two firm answers and one
+     * estimate:
+     *
+     * - The previous reading is from today: no boundary in between, all of it is today's.
+     * - The last step came before today started: none of it is today's.
+     * - Otherwise the steps fell somewhere between the previous reading and the last step,
+     *   and they are split in proportion to how much of that span lies after midnight. It
+     *   assumes an even pace, which a walk rarely is, but readings come every minute while
+     *   the screen is on, so the span that needs guessing is usually short.
+     *
+     * With no previous reading time on record (state from before readings were timed), all
+     * of it is today's, which is what the counter always did.
+     *
+     * @param dayStart when today began, in the same wall-clock millis as the other two.
+     */
+    fun todayShare(previousReadingAt: Long, lastStepAt: Long, dayStart: Long): Double = when {
+        previousReadingAt >= dayStart -> 1.0
+        lastStepAt <= dayStart -> 0.0
+        previousReadingAt <= 0L -> 1.0
+        else -> (lastStepAt - dayStart).toDouble() / (lastStepAt - previousReadingAt)
     }
 }

@@ -5,8 +5,6 @@ import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.hardware.Sensor
-import android.hardware.SensorManager
 import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.service.WidgetSensorService
 import com.yaksh.nothingwidgets.util.TorchController
@@ -60,10 +58,15 @@ object SensorServiceController {
 
     /**
      * Everything the service does, as one comparable value. The service publishes the one it
-     * last applied as [WidgetSensorService.applied]; equal means a start would change nothing.
+     * last applied as [WidgetSensorService.applied]; equal means a start would change nothing,
+     * and so no second `startForeground` and no notification posted again.
+     *
+     * Steps are deliberately absent. They used to be the commonest reason to run at all: a
+     * pinned Steps widget kept the service, and its notification, up permanently. The
+     * counter is now read on demand by [com.yaksh.nothingwidgets.util.StepReader], so
+     * granting the permission or pinning a Steps widget changes nothing here.
      */
     data class ServiceWants(
-        val steps: Boolean,
         val ringerLive: Boolean,
         val batteryLive: Boolean,
         val torchLive: Boolean,
@@ -72,23 +75,19 @@ object SensorServiceController {
         /** Mirrors the Quick Settings tile; only worth having while up for another reason. */
         val torchCallback: Boolean
     ) {
-        val run: Boolean get() = steps || ringerLive || batteryLive || torchLive || holdTorch || speed
+        val run: Boolean get() = ringerLive || batteryLive || torchLive || holdTorch || speed
     }
 
     fun wants(context: Context): ServiceWants {
         val hasTorch = WidgetPresence.hasTorchWidgets(context) && TorchController.hasTorch(context)
-        val steps = WidgetPresence.hasStepsWidgets(context) &&
-            isActivityRecognitionGranted(context) &&
-            hasStepSensor(context)
         val ringerLive = isLiveSyncActive(context, WidgetPrefs.LiveSyncTarget.RINGER)
         val batteryLive = isLiveSyncActive(context, WidgetPrefs.LiveSyncTarget.BATTERY)
         // Live torch sync with no flash unit has nothing to follow.
         val torchLive = hasTorch && isLiveSyncActive(context, WidgetPrefs.LiveSyncTarget.TORCH)
         val holdTorch = shouldRunForTorch(context)
         val speed = shouldRunForSpeed(context)
-        val run = steps || ringerLive || batteryLive || torchLive || holdTorch || speed
+        val run = ringerLive || batteryLive || torchLive || holdTorch || speed
         return ServiceWants(
-            steps = steps,
             ringerLive = ringerLive,
             batteryLive = batteryLive,
             torchLive = torchLive,
@@ -128,8 +127,8 @@ object SensorServiceController {
     /**
      * Whether [target]'s widget is pinned and set to follow outside changes.
      *
-     * Live sync needs a resident process (see [SystemStateObserver]), so it is the one reason
-     * the service stays up with no sensor to read. Opt-in, off by default, and decided per
+     * Live sync needs a resident process (see [SystemStateObserver]), so it keeps the service
+     * up with nothing to sample. Opt-in, off by default, and decided per
      * widget: a ringer widget following the volume keys is a reason to be resident, a battery
      * widget that was never asked to is not.
      */
@@ -148,10 +147,5 @@ object SensorServiceController {
     fun isActivityRecognitionGranted(context: Context): Boolean {
         return context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) ==
             PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun hasStepSensor(context: Context): Boolean {
-        return context.getSystemService(SensorManager::class.java)
-            .getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
     }
 }

@@ -29,6 +29,7 @@ import com.yaksh.nothingwidgets.data.WidgetPrefs
 import com.yaksh.nothingwidgets.data.WidgetThemes
 import com.yaksh.nothingwidgets.util.AudioController
 import com.yaksh.nothingwidgets.util.RingerMode
+import com.yaksh.nothingwidgets.util.StepReader
 import com.yaksh.nothingwidgets.widget.MinuteTicker
 import com.yaksh.nothingwidgets.widget.SensorServiceController
 import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
@@ -127,9 +128,22 @@ class MainActivity : Activity() {
         // opening the app is the natural moment to correct anything changed behind our back
         // (a permission revoked in Settings, a theme changed while nothing was listening).
         WidgetRenderCoordinator.updateAll(this)
-        // A drawn face pinned while the app was closed may never have armed its tick.
+        // A drawn face or Steps widget pinned while the app was closed may never have armed
+        // its tick.
         MinuteTicker.sync(this)
         updateStatus()
+        readSteps()
+    }
+
+    /**
+     * A fresh step count, read while the app is on screen: the one moment a read is sure to
+     * get an answer (see [StepReader]). It also covers a tap on the Steps widget, which
+     * opens the app. Repaints Steps itself if the count moved; the status line follows.
+     */
+    private fun readSteps() {
+        StepReader.refreshAsync(this) {
+            runOnUiThread { if (!isDestroyed) updateStatus() }
+        }
     }
 
     private fun bindShell() {
@@ -554,6 +568,7 @@ class MainActivity : Activity() {
             tap(it)
             SensorServiceController.sync(this)
             repaintAllWidgets()
+            readSteps()
         }
         notificationPermissionButton.setOnClickListener { tap(it); requestNotificationPermission() }
     }

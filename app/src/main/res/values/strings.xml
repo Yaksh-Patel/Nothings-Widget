@@ -26,7 +26,7 @@
 
     <string name="status_title">Live status</string>
     <string name="footnote_title">Battery note</string>
-    <string name="footnote_body">A background service runs only while something needs it: live sensor data, a lit torch, the speed widget, or a widget you switched live sync on for. Each card says which. Nothing pinned, nothing runs.</string>
+    <string name="footnote_body">A background service runs only while something needs it: the speed widget, a lit torch, or a widget you switched live sync on for. Each card says which. Steps need none: the count is read whenever you look. Nothing pinned, nothing runs.</string>
 
     <string name="action_refresh">Refresh status</string>
     <string name="action_grant_policy">Grant ringer access</string>
@@ -39,8 +39,8 @@
     <string name="status_policy_needed">Ringer access is still recommended for best compatibility.</string>
     <string name="status_steps_missing_sensor">This phone does not expose a step counter sensor.</string>
     <string name="status_steps_permission_needed">Steps widget is waiting on Activity Recognition permission.</string>
-    <string name="status_steps_waiting">Steps widget is ready and waiting for the first live sample.</string>
-    <string name="status_steps_ready">Steps widget is live at %1$s / %2$s today.</string>
+    <string name="status_steps_waiting">Steps widget is ready and waiting for its first reading.</string>
+    <string name="status_steps_ready">Steps widget shows %1$s / %2$s today.</string>
     <string name="status_service_running">Background service: running.</string>
     <string name="status_service_idle">Background service: not running.</string>
 
@@ -64,7 +64,7 @@
     <string name="widget_steps_allow_short">ALLOW IN APP</string>
 
     <string name="notification_channel_name">Widget live updates</string>
-    <string name="notification_channel_description">Keeps the Steps and Speed widgets, a lit torch and live sync running on the home screen.</string>
+    <string name="notification_channel_description">Keeps the Speed widget, a lit torch and live sync running on the home screen.</string>
     <string name="notification_title">Nothing Widgets live</string>
     <string name="notification_body">Your widgets are staying in sync.</string>
     <string name="silent_label">Silent</string>

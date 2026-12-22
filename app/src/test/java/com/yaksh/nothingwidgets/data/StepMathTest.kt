@@ -148,4 +148,96 @@ class StepMathTest {
         )
         assertEquals(Window(base = 0, todaySteps = 80), window)
     }
+
+    // ── Splitting steps across midnight ─────────────────────────────────────────────────
+
+    private val hour = 60L * 60 * 1000
+    /** Tuesday 00:00 on an arbitrary wall clock. */
+    private val midnight = 1_000L * hour
+
+    @Test
+    fun noMidnightSinceTheLastReadingKeepsEverything() {
+        assertEquals(1.0, StepMath.todayShare(midnight + hour, midnight + 2 * hour, midnight), 0.0)
+    }
+
+    @Test
+    fun aLastStepBeforeMidnightGivesTodayNothing() {
+        // Read at 21:00, walked until 23:30, read again at 07:00: all of it was Monday's.
+        val share = StepMath.todayShare(midnight - 3 * hour, midnight - hour / 2, midnight)
+        assertEquals(0.0, share, 0.0)
+    }
+
+    @Test
+    fun aWalkAcrossMidnightIsSplitByTime() {
+        // Read at 23:00, last step at 01:00: half the span is after midnight.
+        val share = StepMath.todayShare(midnight - hour, midnight + hour, midnight)
+        assertEquals(0.5, share, 1e-9)
+    }
+
+    @Test
+    fun noReadingTimeOnRecordFallsBackToAllToday() {
+        assertEquals(1.0, StepMath.todayShare(0L, midnight + hour, midnight), 0.0)
+        // Unless the last step itself says otherwise.
+        assertEquals(0.0, StepMath.todayShare(0L, midnight - hour, midnight), 0.0)
+    }
+
+    @Test
+    fun readingsDaysApartCountOnlyWhatFollowsTodaysStart() {
+        // Last read two days ago, last step an hour into today.
+        val share = StepMath.todayShare(midnight - 47 * hour, midnight + hour, midnight)
+        assertEquals(1.0 / 48, share, 1e-9)
+    }
+
+    @Test
+    fun newDayReadingKeepsOnlyTodaysShare() {
+        // Monday closed at 16,000; 400 steps since, half of them after midnight.
+        val window = StepMath.reconcile(
+            storedDay = monday, today = tuesday,
+            storedBase = 10_000, storedToday = 6_000, storedTotal = 16_000,
+            newTotal = 16_400, todayShare = 0.5
+        )
+        assertEquals(Window(base = 16_200, todaySteps = 200), window)
+    }
+
+    @Test
+    fun newDayReadingWithAllStepsBeforeMidnightStartsAtZero() {
+        val window = StepMath.reconcile(
+            storedDay = monday, today = tuesday,
+            storedBase = 10_000, storedToday = 6_000, storedTotal = 16_000,
+            newTotal = 16_400, todayShare = 0.0
+        )
+        assertEquals(Window(base = 16_400, todaySteps = 0), window)
+        // And the next reading counts from there.
+        val next = StepMath.reconcile(
+            storedDay = tuesday, today = tuesday,
+            storedBase = window.base, storedToday = 0, storedTotal = 16_400,
+            newTotal = 16_450
+        )
+        assertEquals(50, next.todaySteps)
+    }
+
+    @Test
+    fun splitStillAppliesAfterARolloverWithoutAReading() {
+        // A render at 00:05 rolled the day with no reading; the stored total is Monday's.
+        val rolled = StepMath.rollover(
+            storedDay = monday, today = tuesday,
+            storedBase = 10_000, storedToday = 6_000, storedTotal = 16_000
+        )
+        val window = StepMath.reconcile(
+            storedDay = tuesday, today = tuesday,
+            storedBase = rolled.base, storedToday = rolled.todaySteps, storedTotal = 16_000,
+            newTotal = 16_400, todayShare = 0.25
+        )
+        assertEquals(Window(base = 16_300, todaySteps = 100), window)
+    }
+
+    @Test
+    fun rebootAcrossMidnightSplitsTheStepsSinceBoot() {
+        val window = StepMath.reconcile(
+            storedDay = monday, today = tuesday,
+            storedBase = 10_000, storedToday = 6_000, storedTotal = 16_000,
+            newTotal = 80, todayShare = 0.5
+        )
+        assertEquals(Window(base = 40, todaySteps = 40), window)
+    }
 }

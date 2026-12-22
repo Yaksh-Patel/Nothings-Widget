@@ -33,7 +33,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
 
             ACTION_TIMER_EXPIRED -> TimerController.onExpired(context)
 
-            MinuteTicker.ACTION_MINUTE_TICK -> MinuteTicker.onTick(context)
+            MinuteTicker.ACTION_MINUTE_TICK -> MinuteTicker.onTick(context, this)
         }
     }
 

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
 import com.yaksh.nothingwidgets.util.NetworkSpeed
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -43,8 +42,8 @@ object WidgetPrefs {
     private const val KEY_TIMER_END_AT = "timer_end_at"
 
     /**
-     * Serialises the step window's read-modify-write. Samples arrive on the sensor thread,
-     * rollovers on a receiver thread or a render, and each reads three values then writes
+     * Serialises the step window's read-modify-write. Readings arrive on the step reader's
+     * thread, rollovers on a receiver thread or a render, and each reads three values then writes
      * them back — interleaved, a rollover could write yesterday's total over a fresh sample.
      */
     private val stepLock = Any()
@@ -252,19 +251,24 @@ object WidgetPrefs {
      * therefore zeroed today's steps. The arithmetic is in [StepMath], which keys the
      * rollover on the day actually differing.
      *
+     * It leaves the reading time alone, so the next reading still knows a midnight fell
+     * since the last one and can split the steps across it; see [recordStepReading].
+     *
      * Uses [android.content.SharedPreferences.Editor.commit] deliberately: with `apply`
      * the async write could race [currentSteps] → [ensureStepWindow]. commit() is
-     * synchronous, so callers must not invoke this from the main thread —
-     * [com.yaksh.nothingwidgets.widget.SystemEventReceiver] moves it to a background
-     * thread under goAsync(). [StepMath.rollover] reads only the stored total, which it
-     * never writes, so two callers racing through here compute the same window.
+     * synchronous, so callers must not invoke this from the main thread. [StepMath.rollover]
+     * reads only the stored total, which it never writes, so two callers racing through
+     * here compute the same window.
+     *
+     * @return true if it rolled and the roll was written, i.e. the Steps widget now shows
+     *   something different.
      */
-    fun rollStepsToToday(context: Context) {
+    fun rollStepsToToday(context: Context): Boolean {
         synchronized(stepLock) {
             val preferences = prefs(context)
             val storedDay = storedStepDay(preferences)
             val today = todayKey()
-            if (!StepMath.needsRollover(storedDay, today)) return
+            if (!StepMath.needsRollover(storedDay, today)) return false
 
             val window = StepMath.rollover(
                 storedDay = storedDay,
@@ -273,7 +277,7 @@ object WidgetPrefs {
                 storedToday = preferences.getInt(KEY_STEP_TODAY, 0),
                 storedTotal = preferences.getInt(KEY_STEP_TOTAL, 0)
             )
-            preferences.edit()
+            return preferences.edit()
                 .putString(KEY_STEP_DAY, today)
                 .putInt(KEY_STEP_BASELINE, window.base)
                 .putInt(KEY_STEP_TODAY, window.todaySteps)
@@ -283,67 +287,54 @@ object WidgetPrefs {
 
     /**
      * Folds a hardware reading into the step window. A counter that went backwards (a reboot)
-     * keeps the steps already counted today; see [StepMath.reconcile].
+     * keeps the steps already counted today; see [StepMath.reconcile]. If a midnight fell
+     * since the previous reading, the steps in between are split across it by
+     * [StepMath.todayShare].
      *
-     * @param day the day the reading was taken, which the sensor service holds back and
-     *   writes on a throttle, so it can be a day the window has already rolled past. Such a
-     *   late reading is folded into the closed day rather than the open one; see
-     *   [LateStepSample].
+     * The reading time ([KEY_STEP_UPDATED_AT]) is what that split measures from, so it is
+     * kept fresh, but not at the price of a disk write per minute while the user sits still:
+     * a reading that changes nothing is written only once the stored time is
+     * [READING_REFRESH_MS] old. The cost is at most that much slack in the split, and only
+     * for steps that start inside it just before midnight.
+     *
+     * @param lastStepAt wall time of the step the reading counts last; see [StepMath.todayShare].
+     * @return true if what the Steps widget shows changed.
      */
-    fun recordStepSample(
+    fun recordStepReading(
         context: Context,
         totalSteps: Int,
-        day: String = todayKey()
-    ): StepSnapshot = synchronized(stepLock) {
+        lastStepAt: Long,
+        now: Long = System.currentTimeMillis()
+    ): Boolean = synchronized(stepLock) {
         val preferences = prefs(context)
         val storedDay = storedStepDay(preferences)
-        val storedBase = preferences.getInt(KEY_STEP_BASELINE, totalSteps)
         val storedToday = preferences.getInt(KEY_STEP_TODAY, 0)
         val storedTotal = preferences.getInt(KEY_STEP_TOTAL, totalSteps)
-        val goal = preferences.getInt(KEY_STEP_GOAL, DEFAULT_STEP_GOAL)
-        val now = System.currentTimeMillis()
-
-        // ISO dates compare correctly as strings. Limited to a past day so that a timezone
-        // change that moves today itself backwards keeps its existing rollover behaviour.
-        if (storedDay != null && day != todayKey() && day < storedDay) {
-            val late = LateStepSample.fold(storedBase, storedToday, storedTotal, totalSteps)
-            if (late != null) {
-                preferences.edit()
-                    .putInt(KEY_STEP_BASELINE, late.base)
-                    .putInt(KEY_STEP_TOTAL, totalSteps)
-                    .apply()
-            }
-            return@synchronized StepSnapshot(
-                totalSteps = late?.let { totalSteps } ?: storedTotal,
-                todaySteps = storedToday,
-                goalSteps = goal,
-                updatedAt = preferences.getLong(KEY_STEP_UPDATED_AT, 0L)
-            )
-        }
+        val storedAt = preferences.getLong(KEY_STEP_UPDATED_AT, 0L)
+        val today = todayKey()
 
         val window = StepMath.reconcile(
             storedDay = storedDay,
-            today = day,
-            storedBase = storedBase,
+            today = today,
+            storedBase = preferences.getInt(KEY_STEP_BASELINE, totalSteps),
             storedToday = storedToday,
             storedTotal = storedTotal,
-            newTotal = totalSteps
+            newTotal = totalSteps,
+            todayShare = StepMath.todayShare(storedAt, lastStepAt, startOfToday())
         )
 
-        preferences.edit()
-            .putString(KEY_STEP_DAY, day)
-            .putInt(KEY_STEP_BASELINE, window.base)
-            .putInt(KEY_STEP_TOTAL, totalSteps)
-            .putInt(KEY_STEP_TODAY, window.todaySteps)
-            .putLong(KEY_STEP_UPDATED_AT, now)
-            .apply()
-
-        StepSnapshot(
-            totalSteps = totalSteps,
-            todaySteps = window.todaySteps,
-            goalSteps = goal,
-            updatedAt = now
-        )
+        val changed = storedDay != today || window.todaySteps != storedToday
+        val stale = now - storedAt !in 0 until READING_REFRESH_MS
+        if (changed || totalSteps != storedTotal || stale) {
+            preferences.edit()
+                .putString(KEY_STEP_DAY, today)
+                .putInt(KEY_STEP_BASELINE, window.base)
+                .putInt(KEY_STEP_TOTAL, totalSteps)
+                .putInt(KEY_STEP_TODAY, window.todaySteps)
+                .putLong(KEY_STEP_UPDATED_AT, now)
+                .apply()
+        }
+        changed
     }
 
     fun currentSteps(context: Context): StepSnapshot {
@@ -369,7 +360,7 @@ object WidgetPrefs {
 
     /**
      * Resets a stale day on read, so the widget shows zero after midnight even when no
-     * sample has arrived yet (no Steps service running, or nobody has walked). Checked here
+     * reading has arrived yet (the counter only reports on change, or nobody has walked). Checked here
      * first so the common case — same day — does no disk write on the render path.
      */
     private fun ensureStepWindow(context: Context) {
@@ -394,10 +385,13 @@ object WidgetPrefs {
     /** Today's key for the step window, in the device's current timezone. */
     fun todayKey(): String = LocalDate.now().toString()
 
-    /** The step-window key for the local day containing [epochMillis]. */
-    fun dayKey(epochMillis: Long): String =
-        Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+    /** When today, as [todayKey] names it, began: local midnight in wall-clock millis. */
+    private fun startOfToday(): Long =
+        LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     /** Speed reaches disk at most this often while sampling; see [latestSpeed]. */
     private const val SPEED_PERSIST_INTERVAL_MS = 30_000L
+
+    /** A step reading that changes nothing still refreshes its stored time this often. */
+    private const val READING_REFRESH_MS = 15L * 60 * 1000
 }

@@ -24,7 +24,7 @@ Each one scales to whatever slot you drop it into. Built for Android 12+.
 | **Clock** | Time and date in one of fourteen faces (see [Clock faces](#clock-faces)). Hour at full weight, minute at 60 %. | Opens the alarms app | System and split-flap: none. Drawn faces: one bitmap push a minute while the screen is on |
 | **Battery** | Charge drawn as a battery cell, with a bolt while charging. At 1×1 the percentage sits inside the cell. Turns red only when the level is genuinely low. | Opens battery usage | Inexact 30-minute refresh, or immediate with live sync |
 | **Torch** | Flashlight state. Inverts to a filled orb when on instead of turning red. | Toggles the torch | Holds the service while lit, because Android turns the torch off when the process that lit it dies |
-| **Steps** | Today's steps against your goal: a dot-matrix walker standing at the point the day's steps have reached along a dotted trail. | Opens the app | Service counts steps in memory while a Steps widget is pinned; repaints at most every 3 s, screen on only |
+| **Steps** | Today's steps against your goal: a dot-matrix walker standing at the point the day's steps have reached along a dotted trail. | Opens the app | No service. The counter is read on demand: once a minute while the screen is on, on app open and at boot. Repaints only when the count moved |
 | **Ringer** | Current mode as a live orb. Red on silent. | Orb cycles ring → vibrate → silent. The rest of the card opens sound settings | On tap, or immediate with live sync |
 | **Speed** | Live download and upload rate, each with its since-boot total underneath. | Opens the app | Service samples once a second, paused while the screen is off |
 | **Timer** | A countdown. Idle: presets for 1, 5, 10 and 25 min. Running: +1, +5, +10 and cancel. | Face starts 5 min, or cancels a running timer. Chips appear at 2×2 and up | None while running (`Chronometer` ticks in the launcher). One exact alarm at expiry |
@@ -97,8 +97,8 @@ only the `app_*` colours, so a widget set to Light stays light on a phone in dar
 | `ACTIVITY_RECOGNITION` | Step counter | Runtime, via a button in the Steps card |
 | `POST_NOTIFICATIONS` | Keeps the foreground-service notification visible on Android 13+, and lets the timer post its "done" notification | Runtime, from the System tab |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The one sensor service (see below) | Install |
-| `USE_EXACT_ALARM` (API 33+), `SCHEDULE_EXACT_ALARM` (API 31–32) | Timer expiry on time, and a drawn clock face that flips with the minute. Both fall back to an inexact alarm if the grant is revoked | Install |
-| `RECEIVE_BOOT_COMPLETED` | Re-arms a running timer and the clock's minute tick, rolls the step baseline, restarts the service | Install |
+| `USE_EXACT_ALARM` (API 33+), `SCHEDULE_EXACT_ALARM` (API 31–32) | Timer expiry on time, and the minute tick that flips a drawn clock face and reads steps. Both fall back to an inexact alarm if the grant is revoked | Install |
+| `RECEIVE_BOOT_COMPLETED` | Re-arms a running timer and the minute tick, rolls the step baseline and takes a fresh reading, restarts the service if something needs it | Install |
 | `MODIFY_AUDIO_SETTINGS` | Changing the ringer mode and volume | Install |
 | `VIBRATE` | Haptic feedback on taps and timer expiry | Install |
 | Do Not Disturb access | Switching to silent | Special access, via a button in the Ringer card. Without it, the ringer cycles ring ↔ vibrate only |
@@ -110,12 +110,14 @@ before pointing there.
 ## Battery and update model
 
 - **One foreground service, only when needed.** `WidgetSensorService` runs only while a
-  pinned widget needs it: Steps (with permission and a step sensor), Speed, a lit Torch, or
-  live sync. With none of those, it stops. A widget nobody added costs nothing.
-- **Steps are counted always, drawn only when seen.** Every counter reading is kept in
-  memory, so no step is lost, but the widget repaints at most every 3 s and only while the
-  screen is on, with one catch-up push on wake. The sensor is batched (2 s on, 120 s off)
-  and prefs are written on a throttle, on screen-off and on stop.
+  pinned widget needs it: Speed, a lit Torch, or live sync. With none of those, it stops,
+  and so does its notification. A widget nobody added costs nothing.
+- **Steps are counted always, read only when seen.** The step counter is a hardware total
+  since boot, so nothing has to stay alive for a step to count. `StepReader` registers,
+  takes one event and unregisters, on the minute tick, on app open (which a tap on the
+  widget is), at boot and on a clock change. The widget repaints only if the count moved.
+  Steps read after midnight are split across it by the event's last-step time; see
+  `StepMath.todayShare`.
 - **A sync that changes nothing does nothing.** Widget updates, toggles and app resumes all
   call `SensorServiceController.sync`. If the running service has already applied the same
   set of inputs, it isn't restarted, and no listener is re-registered or widget repainted.
@@ -129,8 +131,10 @@ before pointing there.
 - **The minute tick never wakes the phone.** `MinuteTicker` is a single `RTC` alarm, never
   `RTC_WAKEUP`. It's exact when the grant allows, because a small `setWindow` gets stretched
   and the face flipped up to 25 s late; without the grant it falls back to the window. It
-  runs only while a drawn clock face is pinned and fires only while the device is already
-  awake.
+  runs only while a drawn clock face or a Steps widget is pinned, and fires only while the
+  device is already awake; a tick that came due in sleep lands on wake, which is the
+  screen-on step reading. With Steps pinned it's allow-while-idle, because Android 9+ sends
+  no sensor events to an idle background app and that alarm briefly allowlists it.
 - **The wallpaper theme follows dark mode and wallpaper changes.** Colours are baked into
   bitmaps, so a launcher can't re-resolve them. `ThemeWatch` stores a fingerprint of the
   resolved palette and repaints everything only when it differs: instantly from the running
@@ -178,6 +182,7 @@ app/src/main/java/com/yaksh/nothingwidgets/
 │   ├── BatteryReader
 │   ├── Haptics
 │   ├── NetworkSpeedSampler
+│   ├── StepReader                  one-shot step counter read, off the main thread
 │   ├── TimerController             deadline, presets, exact expiry alarm
 │   └── TorchController
 └── widget/
@@ -187,7 +192,7 @@ app/src/main/java/com/yaksh/nothingwidgets/
     ├── WidgetPresence              which widget types are actually pinned
     ├── SensorServiceController     starts and stops the service on demand
     ├── SystemStateObserver         live ringer / battery sync (opt-in)
-    ├── MinuteTicker                shared RTC minute alarm for drawn clock faces
+    ├── MinuteTicker                shared RTC minute alarm: drawn clock faces, step readings
     ├── ThemeWatch                  repaints all widgets when the resolved palette changes
     ├── SystemEventReceiver         boot, date, timezone, package-replaced
     ├── WidgetActionReceiver        widget taps, timer actions, minute tick
