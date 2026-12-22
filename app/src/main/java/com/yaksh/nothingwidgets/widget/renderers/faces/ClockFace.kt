@@ -51,16 +51,16 @@ interface ClockFace {
  * The registry and the bitmap cache for [ClockStyle.Kind.CANVAS] faces.
  *
  * The cache earns its keep across breakpoints and repaints rather than across time: one
- * update builds up to four bitmaps, and a resize or theme repaint inside the same minute
- * redraws nothing. It is touched from the main thread (ticks, the app) and the sensor
+ * update builds a bitmap per breakpoint the widget can show (up to four), and a resize or
+ * theme repaint inside the same minute redraws nothing. It is touched from the main thread (ticks, the app) and the sensor
  * service's thread (a live-sync repaint), so it is an [LruCache], which is synchronised.
  */
 object ClockFaces {
 
     /**
-     * Pixel budget per bitmap. A RemoteViews update carries up to four of these across a
-     * binder call, so the density is lowered until the face fits rather than letting a
-     * large 4x2 at 3x density push several megabytes per minute.
+     * Pixel budget per bitmap. A RemoteViews update carries one of these per reachable
+     * breakpoint (up to four) across a binder call, so the density is lowered until the face
+     * fits rather than letting a large 4x2 at 3x density push several megabytes per minute.
      */
     private const val MAX_PIXELS = 260_000
 

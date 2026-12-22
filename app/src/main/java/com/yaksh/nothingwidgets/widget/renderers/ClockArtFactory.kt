@@ -104,24 +104,26 @@ object ClockArtFactory {
     )
 
     /**
-     * A RemoteViews update carries one of these per breakpoint across a binder call, so each
-     * is held under this many pixels. Cropping to the face keeps almost every slot under it
-     * at full density; a 4x2 on a very dense screen is drawn slightly smaller instead.
+     * A RemoteViews update carries one of these per reachable breakpoint (up to four; see
+     * [ClockBreakpoints]) across a binder call, so each is held under this many pixels.
+     * Cropping to the face keeps almost every slot under it at full density; a 4x2 on a very
+     * dense screen is drawn slightly smaller instead.
      */
     private const val MAX_PIXELS = 260_000
 
     /**
      * It earns its keep across breakpoints and repaints rather than across time: one update
-     * builds four faces, and a resize or theme repaint inside the same minute redraws none.
-     * It is touched from the main thread (ticks, the app) and the sensor service's thread
-     * (a live-sync repaint), so it is an [LruCache], which is synchronised.
+     * builds a face per reachable breakpoint, and a resize or theme repaint inside the same
+     * minute redraws none. It is touched from the main thread (ticks, the app) and the
+     * sensor service's thread (a live-sync repaint), so it is an [LruCache], which is
+     * synchronised.
      */
     private val cache = LruCache<String, Bitmap>(16)
 
     /**
      * Typefaces and their measured metrics live for the process: `getFont` parses the file,
-     * and the renderer runs for every breakpoint every minute. Guarded by [fontLock] for the
-     * same two-thread reason as [cache].
+     * and the renderer runs for every reachable breakpoint every minute. Guarded by
+     * [fontLock] for the same two-thread reason as [cache].
      */
     private val typefaces = HashMap<Int, Typeface>()
     private val metrics = HashMap<Typeface, GlyphMetrics>()

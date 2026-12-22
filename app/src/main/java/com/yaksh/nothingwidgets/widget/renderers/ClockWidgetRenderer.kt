@@ -5,9 +5,11 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.provider.AlarmClock
 import android.text.format.DateFormat
+import android.util.Log
 import android.util.SizeF
 import android.widget.RemoteViews
 import com.yaksh.nothingwidgets.MainActivity
@@ -19,6 +21,8 @@ import com.yaksh.nothingwidgets.data.WidgetThemes
 import com.yaksh.nothingwidgets.widget.ClockWidgetProvider
 import com.yaksh.nothingwidgets.widget.renderers.faces.ClockFaces
 import java.time.LocalDateTime
+import java.util.Collections
+import java.util.IdentityHashMap
 import kotlin.math.roundToInt
 
 /**
@@ -33,7 +37,9 @@ import kotlin.math.roundToInt
  * With one of the seven faces that carry their own typeface it draws the digits into a
  * bitmap, because a widget host refuses to load a font resource
  * ([ClockArtFactory] has the detail), and
- * [com.yaksh.nothingwidgets.widget.MinuteTicker] pushes a fresh one each minute.
+ * [com.yaksh.nothingwidgets.widget.MinuteTicker] pushes a fresh one each minute. That push
+ * carries a bitmap per breakpoint, so it holds only the breakpoints this widget's reported
+ * sizes can resolve to ([ClockBreakpoints]) — usually two on a phone, not all four.
  *
  * 12- vs 24-hour follows the system setting in both modes.
  */
@@ -48,13 +54,10 @@ object ClockWidgetRenderer : WidgetRenderer {
 
     override val settingsLayout: Int = R.layout.settings_clock
 
-    private val BP_1X1 = SizeF(40f, 40f)
-    private val BP_2X1 = SizeF(110f, 40f)
-    private val BP_2X2 = SizeF(110f, 110f)
-    private val BP_4X2 = SizeF(250f, 110f)
+    /** The framework's size keys, in [ClockBreakpoints.KEYS] order. */
+    private val BREAKPOINTS = ClockBreakpoints.KEYS.map { SizeF(it.width, it.height) }
 
-    /** Smallest first, so the last one that fits is the framework's pick. */
-    private val BREAKPOINTS = listOf(BP_1X1, BP_2X1, BP_2X2, BP_4X2)
+    private const val LOG_TAG = "ClockRender"
 
     override fun update(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
         // The clock carries its own opacity, so it is the one renderer that overrides it.
@@ -65,17 +68,26 @@ object ClockWidgetRenderer : WidgetRenderer {
         val digitColor = WidgetPrefs.readClockColor(context)
             .takeIf { it != WidgetPrefs.CLOCK_COLOR_THEME }
 
+        // Only the breakpoints this widget can be shown at: a drawn face pushes one bitmap
+        // per entry every minute. A resize re-renders through onAppWidgetOptionsChanged.
         val slots = slotSizes(appWidgetManager, appWidgetId)
+        // Identity, because that is how RemoteViews' bitmap cache de-duplicates.
+        val bitmaps = Collections.newSetFromMap(IdentityHashMap<Bitmap, Boolean>())
         val views = RemoteViews(
-            mapOf(
-                BP_1X1 to build(context, theme, style, digitColor, style.layout1x1, stacked = true, slots.getValue(BP_1X1)),
-                BP_2X1 to build(context, theme, style, digitColor, style.layout2x1, stacked = false, slots.getValue(BP_2X1)),
-                BP_2X2 to build(context, theme, style, digitColor, style.layout2x2, stacked = true, slots.getValue(BP_2X2)),
-                BP_4X2 to build(context, theme, style, digitColor, style.layout4x2, stacked = false, slots.getValue(BP_4X2)),
-            )
+            slots.entries.associate { (index, slot) ->
+                BREAKPOINTS[index] to buildBreakpoint(context, theme, style, digitColor, index, slot, bitmaps)
+            }
         )
 
         appWidgetManager.updateAppWidget(appWidgetId, views)
+
+        if (Log.isLoggable(LOG_TAG, Log.DEBUG)) {
+            Log.d(
+                LOG_TAG,
+                "id=$appWidgetId style=$style breakpoints=${slots.size} " +
+                    "bitmapBytes=${bitmaps.sumOf { it.allocationByteCount.toLong() }}"
+            )
+        }
     }
 
     /**
@@ -89,11 +101,27 @@ object ClockWidgetRenderer : WidgetRenderer {
         style: ClockStyle,
         breakpoint: Int,
         slot: SizeF
-    ): RemoteViews = when (breakpoint) {
-        0 -> build(context, theme, style, null, style.layout1x1, stacked = true, slot)
-        1 -> build(context, theme, style, null, style.layout2x1, stacked = false, slot)
-        2 -> build(context, theme, style, null, style.layout2x2, stacked = true, slot)
-        else -> build(context, theme, style, null, style.layout4x2, stacked = false, slot)
+    ): RemoteViews = buildBreakpoint(
+        context, theme, style, null, breakpoint, DpSize(slot.width, slot.height), bitmaps = null
+    )
+
+    /**
+     * Breakpoint [index]'s views (0 = 1x1 … 3 = 4x2). Every bitmap set on them is added to
+     * [bitmaps], when given, so [update] can log what one push weighs.
+     */
+    private fun buildBreakpoint(
+        context: Context,
+        theme: WidgetTheme,
+        style: ClockStyle,
+        digitColor: Int?,
+        index: Int,
+        slot: DpSize,
+        bitmaps: MutableSet<Bitmap>?
+    ): RemoteViews = when (index) {
+        0 -> build(context, theme, style, digitColor, style.layout1x1, stacked = true, slot, bitmaps)
+        1 -> build(context, theme, style, digitColor, style.layout2x1, stacked = false, slot, bitmaps)
+        2 -> build(context, theme, style, digitColor, style.layout2x2, stacked = true, slot, bitmaps)
+        else -> build(context, theme, style, digitColor, style.layout4x2, stacked = false, slot, bitmaps)
     }
 
     private fun build(
@@ -103,7 +131,8 @@ object ClockWidgetRenderer : WidgetRenderer {
         digitColor: Int?,
         layoutId: Int,
         stacked: Boolean,
-        slot: SizeF
+        slot: DpSize,
+        bitmaps: MutableSet<Bitmap>?
     ): RemoteViews = RemoteViews(context.packageName, layoutId).apply {
         ThemeApplier.card(this, R.id.widgetClockRoot, theme)
 
@@ -134,7 +163,9 @@ object ClockWidgetRenderer : WidgetRenderer {
                 track = theme.track,
                 isLight = theme.isLightCard
             )
-            setImageViewBitmap(R.id.clockCanvas, ClockFaces.bitmap(context, style, spec))
+            val bitmap = ClockFaces.bitmap(context, style, spec)
+            bitmaps?.add(bitmap)
+            setImageViewBitmap(R.id.clockCanvas, bitmap)
             setContentDescription(
                 R.id.clockCanvas,
                 DateFormat.getTimeFormat(context).format(java.util.Date())
@@ -162,7 +193,9 @@ object ClockWidgetRenderer : WidgetRenderer {
                 mark = clockMark(theme, primary),
                 ghost = scaleAlpha(primary, if (theme.isLightCard) 0.07f else 0.10f)
             )
-            setImageViewBitmap(R.id.clockArt, ClockArtFactory.face(context, spec))
+            val bitmap = ClockArtFactory.face(context, spec)
+            bitmaps?.add(bitmap)
+            setImageViewBitmap(R.id.clockArt, bitmap)
             setContentDescription(
                 R.id.clockArt,
                 DateFormat.getTimeFormat(context).format(java.util.Date())
@@ -179,39 +212,28 @@ object ClockWidgetRenderer : WidgetRenderer {
     }
 
     /**
-     * The size each breakpoint will actually be shown at, so a canvas face is composed for
-     * its real aspect instead of being letterboxed into a nominal one.
+     * The breakpoints this widget can be shown at, each with the size it will actually be
+     * shown at, so a face is composed for its real aspect instead of being letterboxed into
+     * a nominal one. [ClockBreakpoints.select] has the rules and the fallbacks.
      *
      * The launcher reports every size the widget may take (portrait, landscape, foldable
-     * states) in OPTION_APPWIDGET_SIZES. Each is assigned to the breakpoint the framework
-     * would pick for it — the largest key that fits — and the biggest one per breakpoint
-     * wins, so nothing is ever drawn smaller than it is shown. Breakpoints the launcher
-     * never reports keep a nominal size.
+     * states) in OPTION_APPWIDGET_SIZES; one that doesn't still sets the classic min/max.
      */
-    private fun slotSizes(appWidgetManager: AppWidgetManager, appWidgetId: Int): Map<SizeF, SizeF> {
-        val result = linkedMapOf(
-            BP_1X1 to SizeF(72f, 72f),
-            BP_2X1 to SizeF(170f, 72f),
-            BP_2X2 to SizeF(170f, 170f),
-            BP_4X2 to SizeF(340f, 170f),
-        )
+    private fun slotSizes(appWidgetManager: AppWidgetManager, appWidgetId: Int): Map<Int, DpSize> {
+        val options = runCatching { appWidgetManager.getAppWidgetOptions(appWidgetId) }.getOrNull()
+            ?: return ClockBreakpoints.select(emptyList())
         // The typed overload is API 33; minSdk is 31, so the untyped one it replaced.
         @Suppress("DEPRECATION")
         val reported = runCatching {
-            appWidgetManager.getAppWidgetOptions(appWidgetId)
-                .getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-        }.getOrNull().orEmpty()
-        val best = HashMap<SizeF, SizeF>()
-        reported.forEach { size ->
-            val key = BREAKPOINTS.lastOrNull { size.width >= it.width && size.height >= it.height }
-                ?: BP_1X1
-            val current = best[key]
-            if (current == null || size.width * size.height > current.width * current.height) {
-                best[key] = size
-            }
-        }
-        best.forEach { (key, size) -> result[key] = size }
-        return result
+            options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+        }.getOrNull().orEmpty().map { DpSize(it.width, it.height) }
+        return ClockBreakpoints.select(
+            reported,
+            minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+            minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
+            maxWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH),
+            maxHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+        )
     }
 
     /**
