@@ -125,6 +125,11 @@
     <string name="clock_style_bubble">Bubble</string>
     <string name="clock_style_mono">Mono</string>
     <string name="clock_style_flap">Split-flap</string>
+    <string name="clock_style_orbit">Orbit</string>
+    <string name="clock_style_arc">Day arc</string>
+    <string name="clock_style_glyph">Glyph</string>
+    <string name="clock_style_stack">Stack</string>
+    <string name="clock_style_words">Words</string>
     <string name="clock_face_title">Clock face</string>
     <string name="clock_face_hint">Applies to the clock widget. System and Split-flap tick by themselves and cost nothing. Every other face is drawn, so picking one adds a once-a-minute redraw while the screen is on.</string>
     <string name="clock_opacity_title">Clock opacity</string>

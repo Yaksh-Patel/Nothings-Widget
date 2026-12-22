@@ -21,7 +21,7 @@ Each one scales to whatever slot you drop it into. Built for Android 12+.
 
 | Widget | What it shows | Tap | Update cost |
 |---|---|---|---|
-| **Clock** | Time and date in one of nine faces: system, split-flap, 7-segment, dot matrix, pixel, LED, funky, bubble, mono. Hour at full weight, minute at 60 %. | Opens the alarms app | System and split-flap: none. Drawn faces: one bitmap push a minute while the screen is on |
+| **Clock** | Time and date in one of fourteen faces (see [Clock faces](#clock-faces)). Hour at full weight, minute at 60 %. | Opens the alarms app | System and split-flap: none. Drawn faces: one bitmap push a minute while the screen is on |
 | **Battery** | Charge drawn as a battery cell, with a bolt while charging. At 1×1 the percentage sits inside the cell. Turns red only when the level is genuinely low. | Opens battery usage | Inexact 30-minute refresh, or immediate with live sync |
 | **Torch** | Flashlight state. Inverts to a filled orb when on instead of turning red. | Toggles the torch | Holds the service while lit, because Android turns the torch off when the process that lit it dies |
 | **Steps** | Today's steps against your goal: a dot-matrix walker standing at the point the day's steps have reached along a dotted trail. | Opens the app | Service reads the step counter while a Steps widget is pinned |
@@ -31,6 +31,26 @@ Each one scales to whatever slot you drop it into. Built for Android 12+.
 
 Each widget hands Android a responsive `RemoteViews` map of three or four layouts
 (1×1 up to 4×2), so the launcher picks the right one per slot and re-picks on resize.
+
+## Clock faces
+
+| Kind | Faces | How |
+|---|---|---|
+| **Free** | System, Split-flap | `TextClock` layouts the launcher re-formats itself |
+| **Typeface** | Calculator, Dot matrix, Pixel, LED, Funky, Bubble, Mono | A bundled font drawn by `ClockArtFactory`, with the date set in a matching face. Calculator shows its unlit segments and Dot matrix its unlit grid, both faintly |
+| **Canvas** | Orbit, Day arc, Glyph, Stack, Words | Whole compositions drawn by a `ClockFace` in `renderers/faces/` |
+
+The canvas faces:
+
+- **Orbit.** A 12-hour dial built from dots, with dotted hands. The minute ring fills as the hour passes.
+- **Day arc.** The day as a 300° arc of half-hour dots, with the time inside it. Wide slots get a dotted bar instead.
+- **Glyph.** Original 5×7 dot-matrix digits on a faint, always-visible LED grid.
+- **Stack.** Heavy condensed numerals, hour over minute, with a small day and date column.
+- **Words.** The time in English words, such as "nine forty seven."
+
+Every drawn face changes its composition with the slot: stacked when square, one line when
+wide, and no date when tiny. The accent marks one detail at most. The face picker draws each
+canvas face live with the same code.
 
 ## App and theming
 
@@ -123,14 +143,15 @@ is your own.
 ## Project structure
 
 Deliberately plain Android: no Compose, no Glance, no DI framework, and **no dependencies
-at all**, not even `androidx`. These are classic `RemoteViews` widgets, with visuals drawn
-onto bitmaps at render time.
+at all**, not even `androidx`; JUnit is test-only. These are classic `RemoteViews` widgets,
+with visuals drawn onto bitmaps at render time. `./gradlew testDebugUnitTest` covers the
+step-count arithmetic.
 
 ```
 app/src/main/java/com/yaksh/nothingwidgets/
 ├── MainActivity                    three-tab settings screen
 ├── data/
-│   ├── ClockStyle                  the nine clock faces and their layouts
+│   ├── ClockStyle                  the fourteen clock faces, their kind and layouts
 │   ├── WidgetPrefs                 SharedPreferences-backed settings
 │   └── WidgetTheme                 dark / light / wallpaper palettes, accents, urgent red
 ├── service/
@@ -157,6 +178,7 @@ app/src/main/java/com/yaksh/nothingwidgets/
         ├── *WidgetRenderer         one per widget (7)
         ├── ThemeApplier            applies the resolved theme to RemoteViews
         ├── ClockArtFactory         draws the typeface clock faces
+        ├── faces/                  ClockFace contract + the five canvas faces
         └── WidgetArtFactory        dot rings, battery cell, pedometer
 ```
 
@@ -172,14 +194,14 @@ opacity, and `#D71921` reserved for urgent state. Flat surfaces, hairline border
 capped at 16dp, no gradients or shadows. Hierarchy comes from scale, spacing and opacity
 rather than colour. Numerals are monospace; the dot-matrix motif is drawn, not fonted.
 
-**Why the clock has two kinds of face.** `TextView` resolves an `android:fontFamily` that
+**Why the clock has more than one kind of face.** `TextView` resolves an `android:fontFamily` that
 points at a font *resource* only when `!context.isRestricted() && context.canLoadUnsafeResources()`.
 The context a widget host inflates with fails that check, so the attribute is silently
 dropped and Roboto comes back. That's what happened on the first attempt. So the system
 and split-flap faces stay plain `TextClock` layouts that re-format inside the launcher for
-free. The seven faces with their own typeface are drawn by `ClockArtFactory` and pushed by
-`MinuteTicker`. Picking one is an explicit, disclosed trade, and the default is the free
-one.
+free. Every other face is drawn into one bitmap per breakpoint, sized to the slot the
+launcher reports, and pushed by `MinuteTicker`. Picking one is an explicit, disclosed
+trade, and the default is the free one.
 
 **Fonts.** They're subset to the glyphs a clock draws: **84 KB for all seven**, against
 880 KB for the full families. They're also stored uncompressed (`noCompress += "ttf"`),

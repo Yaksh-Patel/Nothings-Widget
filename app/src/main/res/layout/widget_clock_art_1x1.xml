@@ -1,40 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The drawn clock face, used by every style that carries its own typeface.
+    The typeface clock faces, used by every style that carries its own font.
 
     A TextClock cannot show one: TextView only loads a font *resource* when
     `!context.isRestricted() && context.canLoadUnsafeResources()`, and the context a widget
     host inflates with fails that check, so `android:fontFamily="@font/…"` is dropped in
-    silence and Roboto comes back. The digits are therefore drawn into a bitmap by
-    ClockArtFactory and pushed once a minute — which is also why the system face, which
-    needs none of that, keeps its own free-running TextClock layouts.
+    silence and Roboto comes back. The whole face (digits, colon, date) is therefore drawn
+    into one bitmap by ClockArtFactory and pushed once a minute, which is also why the
+    system face, which needs none of that, keeps its own free-running TextClock layouts.
+
+    One image fills the content box. The renderer draws it at the box size the launcher
+    reports, at the display density and cropped to the face, so centerInside shows it
+    pixel for pixel; it only ever scales *down*, when a slot turns out smaller than reported.
+    The four art layouts differ only in padding, which the renderer reads back from
+    dimens_clock_art.xml.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetClockRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_card"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="@dimen/space_sm">
+    android:padding="@dimen/clock_art_pad_1x1">
 
     <ImageView
-        android:id="@+id/clockArtTop"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:adjustViewBounds="true"
+        android:id="@+id/clockArt"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:contentDescription="@null"
-        android:maxWidth="60dp"
-        android:maxHeight="34dp"
-        android:scaleType="fitCenter" />
-
-    <ImageView
-        android:id="@+id/clockArtBottom"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:adjustViewBounds="true"
-        android:contentDescription="@null"
-        android:maxWidth="60dp"
-        android:maxHeight="34dp"
-        android:scaleType="fitCenter" />
-</LinearLayout>
+        android:scaleType="centerInside" />
+</FrameLayout>

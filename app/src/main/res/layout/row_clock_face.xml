@@ -23,6 +23,16 @@
         android:textColor="@color/app_text"
         android:textSize="22sp" />
 
+    <!-- Canvas faces are a composition, not a string, so they preview as a drawn bitmap
+         from the same ClockFace that draws the widget. -->
+    <ImageView
+        android:id="@+id/clockFacePreview"
+        android:layout_width="@dimen/clock_preview_width"
+        android:layout_height="@dimen/clock_preview_height"
+        android:contentDescription="@null"
+        android:scaleType="fitCenter"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/clockFaceLabel"
         android:layout_width="wrap_content"

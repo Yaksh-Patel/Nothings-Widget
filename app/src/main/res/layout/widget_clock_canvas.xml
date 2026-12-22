@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The canvas faces: one bitmap holds the whole face — numerals, dots, day and date — so
+    the composition can be balanced as a unit instead of being stacked out of views.
+
+    One layout serves every breakpoint. The renderer draws each breakpoint's bitmap at that
+    slot's own size and aspect, and fitCenter only ever absorbs the last few pixels.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widgetClockRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_card"
+    android:padding="@dimen/clock_canvas_padding">
+
+    <ImageView
+        android:id="@+id/clockCanvas"
+        android:contentDescription="@null"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+</FrameLayout>

@@ -1,21 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Same as widget_clock_art_1x1 (see there); only the padding differs. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetClockRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_card"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:paddingHorizontal="@dimen/space_md"
-    android:paddingVertical="@dimen/space_sm">
+    android:padding="@dimen/clock_art_pad_2x1">
 
     <ImageView
-        android:id="@+id/clockArtTop"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:adjustViewBounds="true"
+        android:id="@+id/clockArt"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:contentDescription="@null"
-        android:maxWidth="140dp"
-        android:maxHeight="40dp"
-        android:scaleType="fitCenter" />
-</LinearLayout>
+        android:scaleType="centerInside" />
+</FrameLayout>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Card padding for the typeface clock faces, one per breakpoint.
+
+    ClockWidgetRenderer reads the same values to size each face to the content box, so the
+    layout and the drawing agree on how much room there is. Tighter at 1x1, where every dp
+    of padding is a dp of digit; roomier as the card grows.
+-->
+<resources>
+    <dimen name="clock_art_pad_1x1">8dp</dimen>
+    <dimen name="clock_art_pad_2x1">10dp</dimen>
+    <dimen name="clock_art_pad_2x2">14dp</dimen>
+    <dimen name="clock_art_pad_4x2">16dp</dimen>
+</resources>

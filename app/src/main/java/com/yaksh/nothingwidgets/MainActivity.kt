@@ -34,6 +34,7 @@ import com.yaksh.nothingwidgets.widget.SensorServiceController
 import com.yaksh.nothingwidgets.widget.StepsWidgetProvider
 import com.yaksh.nothingwidgets.widget.WidgetRenderCoordinator
 import com.yaksh.nothingwidgets.widget.renderers.WidgetRenderer
+import com.yaksh.nothingwidgets.widget.renderers.faces.ClockFaces
 import java.text.NumberFormat
 
 /**
@@ -263,6 +264,10 @@ class MainActivity : Activity() {
             // framework's own (API 26+), which is why this works without AndroidX.
             if (style.fontRes != 0) sample.typeface = resources.getFont(style.fontRes)
             if (style == ClockStyle.FLAP) sample.setBackgroundResource(R.drawable.bg_clock_flap)
+            if (style.kind == ClockStyle.Kind.CANVAS) {
+                sample.visibility = View.GONE
+                chip.findViewById<ImageView>(R.id.clockFacePreview).visibility = View.VISIBLE
+            }
             chip.findViewById<TextView>(R.id.clockFaceLabel).setText(style.labelRes)
             chip.setOnClickListener {
                 tap(it)
@@ -310,6 +315,43 @@ class MainActivity : Activity() {
         syncClockFromPrefs()
     }
 
+    /**
+     * The chip's preview of a canvas face: the real [ClockFaces] drawing at the sample
+     * time, inked to sit on the chip rather than on a widget card.
+     */
+    private fun facePreview(style: ClockStyle, ink: Int, selected: Boolean): android.graphics.Bitmap {
+        val density = resources.displayMetrics.density
+        val previewW = resources.getDimension(R.dimen.clock_preview_width) / density
+        val previewH = resources.getDimension(R.dimen.clock_preview_height) / density
+        val faded = android.graphics.Color.argb(
+            153, android.graphics.Color.red(ink), android.graphics.Color.green(ink), android.graphics.Color.blue(ink)
+        )
+        val accent = if (selected) ink else WidgetPrefs.readThemeAccent(this).let {
+            // Mono's white accent vanishes on the light app surface; fall back to the ink.
+            if (it == WidgetThemes.ACCENTS[0]) ink else it
+        }
+        val spec = ClockFaces.spec(
+            widthDp = previewW,
+            heightDp = previewH,
+            displayDensity = density,
+            time = CLOCK_SAMPLE_DATE_TIME,
+            is24Hour = true,
+            primary = ink,
+            secondary = faded,
+            muted = faded,
+            accent = accent,
+            track = android.graphics.Color.argb(
+                if (selected) 70 else 40,
+                android.graphics.Color.red(ink), android.graphics.Color.green(ink), android.graphics.Color.blue(ink)
+            ),
+            // A selected chip is filled with the opposite of the surface, so it flips too.
+            isLight = selected == isNightMode()
+        )
+        return ClockFaces.bitmap(this, style, spec)
+    }
+
+    private fun isNightMode(): Boolean = resources.configuration.isNightModeActive
+
     /** "Theme" first, so handing the clock back to the theme is a tap and not a reset. */
     private fun clockColors(): IntArray =
         intArrayOf(WidgetPrefs.CLOCK_COLOR_THEME) + WidgetThemes.ACCENTS
@@ -325,9 +367,13 @@ class MainActivity : Activity() {
             chip.setBackgroundResource(
                 if (selected) R.drawable.bg_action_button else R.drawable.bg_action_button_secondary
             )
-            chip.findViewById<TextView>(R.id.clockFaceSample).setTextColor(
-                getColor(if (selected) R.color.app_on_fill else R.color.app_text)
-            )
+            val ink = getColor(if (selected) R.color.app_on_fill else R.color.app_text)
+            chip.findViewById<TextView>(R.id.clockFaceSample).setTextColor(ink)
+            val face = ClockStyle.entries[index]
+            if (face.kind == ClockStyle.Kind.CANVAS) {
+                chip.findViewById<ImageView>(R.id.clockFacePreview)
+                    .setImageBitmap(facePreview(face, ink, selected))
+            }
             chip.findViewById<TextView>(R.id.clockFaceLabel).setTextColor(
                 getColor(if (selected) R.color.app_on_fill else R.color.app_text_secondary)
             )
@@ -616,6 +662,10 @@ class MainActivity : Activity() {
     companion object {
         /** Shown on every face chip; picked for digits with distinct shapes. */
         private const val CLOCK_SAMPLE_TIME = "09:47"
+
+        /** The same sample for the canvas faces, which also draw a day and date. */
+        private val CLOCK_SAMPLE_DATE_TIME: java.time.LocalDateTime =
+            java.time.LocalDateTime.of(2026, 3, 12, 9, 47)
 
         private const val REQUEST_ACTIVITY_PERMISSION = 2
         private const val REQUEST_NOTIFICATION_PERMISSION = 3

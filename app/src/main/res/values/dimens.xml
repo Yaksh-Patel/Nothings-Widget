@@ -19,4 +19,9 @@
     <dimen name="radius_card">16dp</dimen>
     <dimen name="radius_control">12dp</dimen>
     <dimen name="hairline">1dp</dimen>
+
+    <!-- Inset for the canvas clock faces; the renderer subtracts the same value. -->
+    <dimen name="clock_canvas_padding">10dp</dimen>
+    <dimen name="clock_preview_width">96dp</dimen>
+    <dimen name="clock_preview_height">40dp</dimen>
 </resources>
