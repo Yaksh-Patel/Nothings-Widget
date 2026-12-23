@@ -146,6 +146,9 @@ before pointing there.
 
 ## Build and install
 
+**Download:** [NothingWidgets-release-2026-12-23.apk](NothingWidgets-release-2026-12-23.apk)
+(1.0, 0.3 MB). To build from source:
+
 ```bash
 git clone git@github.com:Yaksh-Patel/Nothings-Widget.git
 cd Nothings-Widget
