@@ -1,4 +1,10 @@
 Copyright 2024 The Doto Project Authors (https://github.com/oliverlalan/Doto)
+Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)
+Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+Copyright 2018 The Major Mono Project Authors (https://github.com/googlefonts/majormono)
+Copyright (c) 6 April 2011, Lars Berggren (lars@punktlars.se), with Reserved Font Name Wallpoet.
+Copyright (c) 2020, keshikan (https://www.keshikan.net), with Reserved Font Name "DSEG".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
