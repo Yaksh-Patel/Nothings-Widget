@@ -5,7 +5,7 @@ under the **SIL Open Font License, Version 1.1**; the full licence text ships wi
 at `app/src/main/assets/OFL.txt` and is reproduced from the upstream projects.
 
 Each file in `app/src/main/res/font/` is a **subset** of its upstream family, cut down to the
-digits, colon, letters and space a clock actually draws (84 KB for the set, against 880 KB
+digits, colon, letters and space a clock actually draws (68 KB for the set, against more than 900 KB
 for the full families). The OFL permits this, but a modified font may not keep a Reserved
 Font Name. Two upstream names are reserved, "DSEG" and "Wallpoet", so those two subsets are
 renamed internally to **Calc Segment** and **Clock Stencil**. The other five reserve no name.

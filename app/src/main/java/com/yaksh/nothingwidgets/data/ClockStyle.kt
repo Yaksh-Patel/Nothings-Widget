@@ -21,7 +21,7 @@ import com.yaksh.nothingwidgets.R
  * [com.yaksh.nothingwidgets.widget.MinuteTicker]. Picking one is opting into that
  * minute tick, which is why the default stays [SYSTEM].
  *
- * The seven bundled typefaces are subset to the glyphs a clock draws: 84 KB for the set, against 880 KB for
+ * The seven bundled typefaces are subset to the glyphs a clock draws: 68 KB for the set, against more than 900 KB for
  * the full families.
  */
 enum class ClockStyle(
