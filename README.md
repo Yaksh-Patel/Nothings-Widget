@@ -16,14 +16,10 @@
 </p>
 
 <p align="center">
-  <a href="NothingWidgets-release-2026-12-23.apk">Download</a> ·
+  <a href="#download-and-install">Download</a> ·
   <a href="#widgets">The widgets</a> ·
   <a href="#clock-faces">Clock faces</a> ·
   <a href="#battery-and-update-model">Battery cost</a>
-</p>
-
-<p align="center">
-  <b><a href="NothingWidgets-release-2026-12-23.apk">Download the APK</a></b> (0.3 MB). Android 12 or newer. <a href="#download-and-install">How to install</a>
 </p>
 
 <p align="center">
